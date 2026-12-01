@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reportes de laboratorios</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg: #f5f6f8; --surface: #ffffff; --text: #1f2933; --muted: #6b7280;
+  --accent: #2563eb; --ok: #16a34a; --warn: #d97706; --border: #e5e7eb;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1419; --surface: #1a2129; --text: #e5e7eb; --muted: #9ca3af;
+    --accent: #60a5fa; --ok: #4ade80; --warn: #fbbf24; --border: #2d3742;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg); color: var(--text);
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+}
+header {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 14px 16px; display: flex; justify-content: space-between;
+  align-items: center; gap: 8px; flex-wrap: wrap;
+}
+header h1 { font-size: 18px; margin: 0; }
+.user-box { font-size: 14px; color: var(--muted); }
+main { max-width: 760px; margin: 0 auto; padding: 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+h2 { font-size: 16px; margin: 0 0 12px; }
+label { display: block; font-size: 14px; margin-bottom: 4px; color: var(--muted); }
+input, select, textarea {
+  width: 100%; font: inherit; padding: 10px; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--bg); color: var(--text); margin-bottom: 12px;
+}
+textarea { min-height: 70px; resize: vertical; }
+button {
+  font: inherit; padding: 10px 16px; border: none; border-radius: 8px;
+  background: var(--accent); color: #fff; cursor: pointer;
+}
+button:disabled { opacity: .6; cursor: default; }
+button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+button.ok { background: var(--ok); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.sb { justify-content: space-between; }
+.tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.tabs button { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.tabs button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.badge.reportado { color: var(--warn); }
+.badge.en_revision { color: var(--accent); }
+.badge.en_reparacion { color: var(--accent); }
+.badge.solucionado { color: var(--ok); }
+.report { border-top: 1px solid var(--border); padding: 12px 0; }
+.report:first-child { border-top: none; }
+.foto { max-width: 100%; border-radius: 8px; margin-top: 8px; max-height: 240px; object-fit: cover; }
+.meta { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.notif { font-size: 14px; padding: 10px; border-radius: 8px; background: var(--bg); border-left: 4px solid var(--ok); margin: 8px 0; }
+.mensaje { border-left: 3px solid var(--border); padding: 4px 0 4px 10px; margin: 8px 0; }
+.composer { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+.composer input[type="file"] { font-size: 13px; }
+.hidden { display: none !important; }
+.empty { color: var(--muted); font-size: 14px; }
+.msg { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+.msg.error { color: var(--warn); }
+.demo-note { font-size: 13px; color: var(--muted); background: var(--surface); border: 1px dashed var(--border); border-radius: 8px; padding: 10px; margin-bottom: 16px; }
+details summary { cursor: pointer; }
+/* Agregados para los requisitos */
+.filtros { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.filtros select { width: auto; flex: 1 1 140px; margin: 0; }
+.aviso { font-size: 14px; padding: 10px; border-radius: 8px; background: var(--bg); border-left: 4px solid var(--warn); margin: 0 0 12px; }
+.pasos { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.pasos .hecho { color: var(--ok); font-weight: 600; }
+.diag { font-size: 14px; padding: 8px 10px; border-radius: 8px; background: var(--bg); border-left: 4px solid var(--ok); margin: 8px 0; }
+.num { font-weight: 600; color: var(--accent); }
+.sub { font-size: 14px; margin: 18px 0 8px; }
+.codigo { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 18px; letter-spacing: 1px; word-break: break-all; margin: 6px 0; }
+.badge.activa { color: var(--ok); }
+.badge.inactiva { color: var(--warn); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Reportes de laboratorios</h1>
+  <div class="row">
+    <span class="user-box" id="userBox"></span>
+    <button id="logoutBtn" class="secondary hidden" style="padding:6px 12px">Cerrar sesión</button>
+  </div>
+</header>
+
+<main>
+  <div class="demo-note">
+    Prototipo universitario. Los reportes se guardan en la base de datos del proyecto (Supabase) y se pueden consultar desde cualquier dispositivo. Los correos de confirmación y de cambio de estado se envían a la dirección con la que te registraste.
+  </div>
+
+  <!-- AUTENTICACIÓN -->
+  <section class="card" id="authView">
+    <h2 id="tituloAuth">Iniciar sesión</h2>
+    <div id="camposRegistro" class="hidden">
+      <label for="regNombre">Nombre completo</label>
+      <input id="regNombre" placeholder="Ej. Ana López">
+      <label for="regCodigo">Código de invitación (solo personal técnico o administrativo)</label>
+      <input id="regCodigo" autocomplete="off" placeholder="Déjalo vacío si eres usuario">
+    </div>
+    <div id="selectorRol">
+      <label for="loginRol">Entrar como</label>
+      <select id="loginRol">
+        <option value="reportero">Usuario común</option>
+        <option value="administrativo">Administrativo</option>
+        <option value="tecnico">Técnico</option>
+        <option value="superadmin">Administrador principal</option>
+      </select>
+    </div>
+    <label for="loginCorreo">Correo electrónico</label>
+    <input id="loginCorreo" type="email" autocomplete="email" placeholder="correo@escuela.edu">
+    <label for="loginPass">Contraseña</label>
+    <input id="loginPass" type="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres">
+    <div id="camposRegistro2" class="hidden">
+      <label for="regPass2">Confirmar contraseña</label>
+      <input id="regPass2" type="password" autocomplete="new-password">
+    </div>
+    <p id="authMsg" class="msg error"></p>
+    <div class="row">
+      <button id="loginBtn">Entrar</button>
+      <button id="toggleRegBtn" class="secondary">Crear cuenta nueva</button>
+    </div>
+  </section>
+
+  <div id="appView" class="hidden">
+    <nav class="tabs" id="tabs"></nav>
+
+    <!-- USUARIO: NUEVO REPORTE (RF01, RF02, RF03, RF09) -->
+    <section class="card vista hidden" id="vNuevo">
+      <h2>Reportar daño o falla</h2>
+      <label for="repBloque">Bloque *</label>
+      <select id="repBloque"></select>
+      <label for="repSalon">Salón o laboratorio *</label>
+      <select id="repSalon"></select>
+      <label for="repEquipo">Equipo (opcional)</label>
+      <input id="repEquipo" placeholder="Ej. Computador 12, proyector, microscopio 3">
+      <label for="repTipo">Tipo de daño *</label>
+      <select id="repTipo"></select>
+      <div id="repAviso" class="aviso hidden"></div>
+      <label for="repTitulo">Título (opcional)</label>
+      <input id="repTitulo" placeholder="Ej. Microscopio sin enfoque">
+      <label for="repDesc">Descripción *</label>
+      <textarea id="repDesc" placeholder="Describe el daño o la falla"></textarea>
+      <label for="repFoto">Evidencia: foto o video (JPG, PNG o MP4, máximo 10 MB)</label>
+      <input id="repFoto" type="file" accept=".jpg,.jpeg,.png,.mp4,image/jpeg,image/png,video/mp4">
+      <span id="repFotoNombre" class="meta" style="display:block;margin-bottom:8px;">Ninguna evidencia seleccionada</span>
+      <img id="repPreview" class="foto hidden" alt="Vista previa">
+      <video id="repVideo" class="foto hidden" controls></video>
+      <div style="margin-top:12px"><button id="enviarReporteBtn">Enviar reporte</button></div>
+      <p id="repMsg" class="msg"></p>
+    </section>
+
+    <!-- USUARIO: MIS REPORTES (RF04, RF06, RF10, RF11) -->
+    <section class="card vista hidden" id="vMis">
+      <h2>Mis reportes</h2>
+      <div id="listaMis"></div>
+    </section>
+
+    <!-- ADMINISTRATIVO Y TÉCNICO: BUZÓN (RF08, RF10, RF12) -->
+    <section class="card vista hidden" id="vBuzon">
+      <h2 id="tituloBuzon">Buzón</h2>
+      <div id="contenidoBuzon"></div>
+    </section>
+
+    <!-- ADMINISTRADOR PRINCIPAL: CUENTAS Y CÓDIGOS -->
+    <section class="card vista hidden" id="vCuentas">
+      <h2>Cuentas y códigos de invitación</h2>
+      <div id="contenidoCuentas"></div>
+    </section>
+
+    <!-- HISTORIAL POR SALÓN Y EQUIPO (RF07) -->
+    <section class="card vista hidden" id="vHistorial">
+      <h2>Historial por salón y equipo</h2>
+      <label for="histBloque">Bloque</label>
+      <select id="histBloque"></select>
+      <label for="histSalon">Salón o laboratorio</label>
+      <select id="histSalon"></select>
+      <label for="histEquipo">Equipo</label>
+      <select id="histEquipo"></select>
+      <div id="listaHistorial"></div>
+    </section>
+
+    <!-- NOTIFICACIONES -->
+    <section class="card vista hidden" id="vNotif">
+      <h2>Notificaciones</h2>
+      <div id="listaNotif"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+/* =====================================================================
+   CONFIGURACIÓN  -  EDITA ESTAS LÍNEAS
+   ===================================================================== */
+// Supabase > Project Settings > API (o Connect): Project URL y clave "anon / publishable"
+const SUPABASE_URL = "https://byuqfyvrdpcggrmxpluu.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_3gAhChDvkvJfWIsfBflY0A_qyufDRcc";
+
+// Bloques y salones. CAMBIA estos nombres por los reales de tu sede.
+const BLOQUES = {
+  "Bloque A": ["Laboratorio de Sistemas", "Laboratorio de Cómputo", "Laboratorio de Idiomas", "Salón A-101", "Salón A-102"],
+  "Bloque B": ["Laboratorio de Electrónica", "Laboratorio de Mecatrónica", "Salón B-101", "Salón B-102"],
+  "Bloque C": ["Laboratorio de Química", "Laboratorio de Biología", "Laboratorio de Civil y Materiales", "Salón C-101"]
+};
+/* ===================================================================== */
+
+const TIPOS = { hardware: "Hardware", software: "Software", mobiliario: "Mobiliario", red: "Red", estructural: "Estructural" };
+const AREAS = ["Coordinación de Laboratorios", "CIADTI"];
+const ROLES = { reportero: "Usuario", administrativo: "Administrativo", tecnico: "Técnico", superadmin: "Administrador principal" };
+const ETIQUETAS = {
+  reportado: "Reportado / Recibido", en_revision: "En revisión técnica",
+  en_reparacion: "En reparación", solucionado: "Solucionado"
+};
+const ORDEN_ESTADOS = ["reportado", "en_revision", "en_reparacion", "solucionado"];
+const MAX_ARCHIVO = 2 * 1024 * 1024;      // adjuntos de mensajes
+const MAX_EVIDENCIA = 10 * 1024 * 1024;   // RF02
+const TIPOS_EVIDENCIA = { "image/jpeg": "jpg", "image/png": "png", "video/mp4": "mp4" };
+const EXT_A_TIPO = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", mp4: "video/mp4" };
+const REFRESCO_MS = 15000;                // RF04: los cambios se ven en menos de 1 minuto
+
+const configurado = !SUPABASE_URL.includes("TU-PROYECTO") && !SUPABASE_ANON_KEY.includes("TU-ANON-KEY");
+const sb = (configurado && window.supabase) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+let estado = { reportes: [], perfiles: [], notificaciones: [], codigos: [] };
+let usuario = null;
+let modoRegistro = false;
+let fotoActual = null;
+let urlPreview = null;
+let filtroBuzon = "reportado";
+let archivosPend = {};
+let editando = null;
+let archivoEdicion = null;
+let filtros = { bloque: "", salon: "", tipo: "" };
+let ordenMis = "desc";
+let vistaActual = { id: null, render: null };
+let sucio = false;
+let codigoNuevo = null;
+
+const $ = id => document.getElementById(id);
+
+function fmt(s) { return new Date(s).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }); }
+function escapar(t) { const d = document.createElement("div"); d.textContent = t ?? ""; return d.innerHTML.replace(/"/g, "&quot;"); }
+function msg(id, texto, error = false) { $(id).textContent = texto; $(id).classList.toggle("error", error); }
+function numRep(id) { return "RD-" + String(id).padStart(4, "0"); }
+function textoError(e) { return (e && e.message) ? e.message : String(e); }
+
+function nombreDe(correo) { const p = estado.perfiles.find(x => x.correo === correo); return p ? p.nombre : correo; }
+function tecnicos() { return estado.perfiles.filter(p => p.rol === "tecnico" && p.activo !== false); }
+function nombrePorId(id) { const p = estado.perfiles.find(x => x.id === id); return p ? p.nombre : "—"; }
+function buscar(id) { return estado.reportes.find(x => x.id === id); }
+
+/* ---------- DATOS (Supabase) ---------- */
+
+async function cargarDatos() {
+  const esSuper = usuario && usuario.rol === "superadmin";
+  const [rep, perf, not, cod] = await Promise.all([
+    sb.from("reportes").select("*, historial(*), mensajes(*)").order("creado_en", { ascending: false }),
+    sb.from("perfiles").select("id, nombre, correo, rol, activo"),
+    sb.from("notificaciones").select("*").order("fecha", { ascending: false }).limit(100),
+    esSuper
+      ? sb.from("codigos_invitacion").select("id, rol, pista, creado_en, vence_en, usado_en, usado_por, revocado_en").order("creado_en", { ascending: false })
+      : Promise.resolve({ data: [], error: null })
+  ]);
+  if (rep.error) throw rep.error;
+  if (perf.error) throw perf.error;
+  if (not.error) throw not.error;
+  if (cod.error) throw cod.error;
+  estado.reportes = rep.data.map(r => ({
+    ...r,
+    historial: (r.historial || []).sort((a, b) => a.id - b.id),
+    mensajes: (r.mensajes || []).sort((a, b) => a.id - b.id)
+  }));
+  estado.perfiles = perf.data;
+  estado.notificaciones = not.data;
+  estado.codigos = cod.data;
+}
+
+async function refrescarDatos() {
+  try { await cargarDatos(); }
+  catch (err) { console.error(err); }
+}
+
+async function obtenerPerfil(id) {
+  const { data } = await sb.from("perfiles").select("id, nombre, correo, rol, activo").eq("id", id).maybeSingle();
+  return data;
+}
+
+/* ---------- AUTENTICACIÓN ---------- */
+
+function mostrarError(texto) { msg("authMsg", texto, true); }
+
+function toggleRegistro() {
+  modoRegistro = !modoRegistro;
+  $("camposRegistro").classList.toggle("hidden", !modoRegistro);
+  $("camposRegistro2").classList.toggle("hidden", !modoRegistro);
+  $("selectorRol").classList.toggle("hidden", modoRegistro);
+  $("tituloAuth").textContent = modoRegistro ? "Crear cuenta" : "Iniciar sesión";
+  $("loginBtn").textContent = modoRegistro ? "Registrarme" : "Entrar";
+  $("toggleRegBtn").textContent = modoRegistro ? "Ya tengo cuenta" : "Crear cuenta nueva";
+  mostrarError("");
+}
+
+async function entrar() {
+  if (!sb) return mostrarError("Falta configurar SUPABASE_URL y SUPABASE_ANON_KEY al inicio del script.");
+  const correo = $("loginCorreo").value.trim().toLowerCase();
+  const pass = $("loginPass").value;
+  $("loginBtn").disabled = true;
+  try {
+    if (modoRegistro) {
+      const nombre = $("regNombre").value.trim();
+      const codigo = $("regCodigo").value.trim();
+      if (!nombre) return mostrarError("Escribe tu nombre.");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return mostrarError("Escribe un correo válido.");
+      if (pass.length < 6) return mostrarError("La contraseña debe tener al menos 6 caracteres.");
+      if (pass !== $("regPass2").value) return mostrarError("Las contraseñas no coinciden.");
+      const { data, error } = await sb.auth.signUp({
+        email: correo, password: pass,
+        options: { data: { nombre, codigo } }   // el cargo lo decide el servidor según el código
+      });
+      if (error) {
+        if (/already|registered/i.test(error.message)) return mostrarError("Ya existe una cuenta con ese correo.");
+        if (codigo && /database error/i.test(error.message)) return mostrarError("Código de invitación inválido, vencido o ya usado.");
+        return mostrarError(error.message);
+      }
+      if (!data.session) {
+        toggleRegistro();
+        return msg("authMsg", "Cuenta creada. Revisa tu correo para confirmarla y luego inicia sesión.");
+      }
+      const perfil = await obtenerPerfil(data.user.id);
+      if (!perfil) return mostrarError("No se pudo crear el perfil. Intenta de nuevo.");
+      usuario = perfil;
+      abrirApp();
+      return;
+    }
+
+    const { data, error } = await sb.auth.signInWithPassword({ email: correo, password: pass });
+    if (error) return mostrarError("Correo o contraseña incorrectos.");
+    const perfil = await obtenerPerfil(data.user.id);
+    if (!perfil) { await sb.auth.signOut(); return mostrarError("Tu cuenta no tiene perfil. Contacta al administrador."); }
+    if (perfil.activo === false) { await sb.auth.signOut(); return mostrarError("Tu cuenta está desactivada. Contacta al administrador principal."); }
+    const rolElegido = $("loginRol").value;
+    if (perfil.rol !== rolElegido) {
+      await sb.auth.signOut();
+      return mostrarError(`Esta cuenta no es de tipo ${ROLES[rolElegido]}. Elige el tipo correcto.`);
+    }
+    usuario = perfil;
+    abrirApp();
+  } catch (err) {
+    mostrarError(textoError(err));
+  } finally {
+    $("loginBtn").disabled = false;
+  }
+}
+
+function abrirApp() {
+  mostrarError("");
+  filtroBuzon = usuario.rol === "tecnico" ? "en_revision" : "reportado";
+  filtros = { bloque: "", salon: "", tipo: "" };
+  $("authView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  $("userBox").textContent = `${usuario.nombre} · ${ROLES[usuario.rol]}`;
+  $("logoutBtn").classList.remove("hidden");
+  construirTabs();
+  llenarSelects();
+  const primera = tabsPara(usuario.rol)[0];
+  mostrarVista(primera[0], primera[2]);
+}
+
+async function salir() {
+  try { await sb.auth.signOut(); } catch (err) {}
+  usuario = null;
+  fotoActual = null;
+  archivosPend = {};
+  editando = null;
+  vistaActual = { id: null, render: null };
+  estado = { reportes: [], perfiles: [], notificaciones: [], codigos: [] };
+  $("appView").classList.add("hidden");
+  $("authView").classList.remove("hidden");
+  $("logoutBtn").classList.add("hidden");
+  $("userBox").textContent = "";
+  $("loginCorreo").value = "";
+  $("loginPass").value = "";
+  $("regPass2").value = "";
+  mostrarError("");
+}
+
+function tabsPara(rol) {
+  if (rol === "superadmin") return [
+    ["vCuentas", "Cuentas y códigos", renderCuentas],
+    ["vHistorial", "Historial por salón y equipo", renderHistorial]
+  ];
+  if (rol === "administrativo" || rol === "tecnico") return [
+    ["vBuzon", "Buzón", renderBuzon],
+    ["vHistorial", "Historial por salón y equipo", renderHistorial],
+    ["vNotif", "Notificaciones", renderNotif]
+  ];
+  return [
+    ["vNuevo", "Reportar daño", null],
+    ["vMis", "Mis reportes", renderMis],
+    ["vNotif", "Notificaciones", renderNotif]
+  ];
+}
+
+function construirTabs() {
+  const tabs = tabsPara(usuario.rol);
+  $("tabs").innerHTML = tabs.map(([id, label]) => `<button data-vista="${id}">${label}</button>`).join("");
+  $("tabs").querySelectorAll("button").forEach((b, i) => {
+    b.onclick = () => mostrarVista(tabs[i][0], tabs[i][2]);
+  });
+}
+
+async function mostrarVista(id, render) {
+  document.querySelectorAll(".vista").forEach(v => v.classList.add("hidden"));
+  $(id).classList.remove("hidden");
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.vista === id));
+  vistaActual = { id, render };
+  editando = null;
+  archivoEdicion = null;
+  codigoNuevo = null;
+  if (render) {
+    await refrescarDatos();
+    renderizarVista();
+  }
+}
+
+function renderizarVista() {
+  if (!vistaActual.render || !usuario) return;
+  sucio = false;
+  vistaActual.render();
+}
+
+/* ---------- SELECTS (bloque / salón / tipo) ---------- */
+
+function opcionesBloques(todos) {
+  return `<option value="">${todos ? "Todos los bloques" : "Selecciona un bloque"}</option>` +
+    Object.keys(BLOQUES).map(b => `<option>${escapar(b)}</option>`).join("");
+}
+function opcionesSalones(bloque, todos) {
+  const lista = bloque ? (BLOQUES[bloque] || []) : [];
+  return `<option value="">${todos ? "Todos los salones" : "Selecciona un salón"}</option>` +
+    lista.map(s => `<option>${escapar(s)}</option>`).join("");
+}
+function opcionesTipos(vacio) {
+  return (vacio ? `<option value="">${vacio}</option>` : "") +
+    Object.entries(TIPOS).map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
+}
+
+function llenarSelects() {
+  $("repBloque").innerHTML = opcionesBloques(false);
+  $("repSalon").innerHTML = opcionesSalones("", false);
+  $("repTipo").innerHTML = opcionesTipos("Selecciona el tipo de daño");
+  $("histBloque").innerHTML = opcionesBloques(true);
+  $("histSalon").innerHTML = opcionesSalones("", true);
+  $("histEquipo").innerHTML = `<option value="">Todos los equipos</option>`;
+}
+
+/* ---------- EVIDENCIA Y ARCHIVOS (RF02) ---------- */
+
+function tipoEvidencia(file) {
+  if (TIPOS_EVIDENCIA[file.type]) return file.type;
+  const ext = (file.name.split(".").pop() || "").toLowerCase();
+  return file.type ? null : (EXT_A_TIPO[ext] || null);
+}
+
+// Devuelve un texto de error si el archivo no es válido, o null si está bien
+function validarEvidencia(file) {
+  const ext = (file.name.split(".").pop() || "").toLowerCase();
+  if (!EXT_A_TIPO[ext] || !tipoEvidencia(file)) return "Formato no permitido. Solo se aceptan archivos JPG, PNG o MP4.";
+  if (file.size > MAX_EVIDENCIA) return "El archivo supera el máximo de 10 MB.";
+  return null;
+}
+
+async function subirArchivo(bucket, file, tipoForzado) {
+  const tipo = tipoForzado || file.type || "application/octet-stream";
+  const ext = TIPOS_EVIDENCIA[tipo] || ((file.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "") || "bin");
+  const ruta = `${usuario.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const { error } = await sb.storage.from(bucket).upload(ruta, file, { contentType: tipo, upsert: false });
+  if (error) throw error;
+  return sb.storage.from(bucket).getPublicUrl(ruta).data.publicUrl;
+}
+
+function limpiarPreview() {
+  if (urlPreview) URL.revokeObjectURL(urlPreview);
+  urlPreview = null;
+  ["repPreview", "repVideo"].forEach(i => { $(i).classList.add("hidden"); $(i).removeAttribute("src"); });
+}
+
+$("repFoto").addEventListener("change", e => {
+  const file = e.target.files && e.target.files[0];
+  fotoActual = null;
+  limpiarPreview();
+  $("repFotoNombre").textContent = "Ninguna evidencia seleccionada";
+  if (!file) return;
+  const error = validarEvidencia(file);
+  if (error) { msg("repMsg", error, true); e.target.value = ""; return; }
+  fotoActual = file;
+  msg("repMsg", "");
+  $("repFotoNombre").textContent = `Evidencia: ${file.name}`;
+  urlPreview = URL.createObjectURL(file);
+  const el = tipoEvidencia(file) === "video/mp4" ? $("repVideo") : $("repPreview");
+  el.src = urlPreview;
+  el.classList.remove("hidden");
+});
+
+// Archivos de mensajes (delegación, porque las tarjetas se redibujan) y de edición de reporte
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (!(t.matches && t.matches("input[type='file']"))) return;
+
+  if (t.dataset.rid) {
+    const id = Number(t.dataset.rid);
+    const file = t.files[0];
+    delete archivosPend[id];
+    if (!file) return;
+    if (file.size > MAX_ARCHIVO) {
+      alert("El archivo es muy grande (máximo 2 MB).");
+      t.value = "";
+      return;
+    }
+    archivosPend[id] = file;
+  } else if (t.dataset.edit) {
+    const file = t.files[0];
+    archivoEdicion = null;
+    if (!file) return;
+    const error = validarEvidencia(file);
+    if (error) {
+      msg("edMsg_" + t.dataset.edit, error, true);
+      t.value = "";
+      return;
+    }
+    msg("edMsg_" + t.dataset.edit, "");
+    archivoEdicion = file;
+  }
+});
+
+/* ---------- NUEVO REPORTE (RF01, RF03, RF09) ---------- */
+
+$("repBloque").onchange = () => {
+  $("repSalon").innerHTML = opcionesSalones($("repBloque").value, false);
+  revisarDuplicados();
+};
+$("repSalon").onchange = revisarDuplicados;
+$("repTipo").onchange = revisarDuplicados;
+
+// RF09: reportes abiertos del mismo salón y tipo de daño
+async function buscarSimilares(bloque, salon, tipo) {
+  const { data, error } = await sb.rpc("reportes_abiertos_similares", { p_bloque: bloque, p_salon: salon, p_tipo: tipo });
+  if (error) { console.error(error); return []; }
+  return data || [];
+}
+
+async function revisarDuplicados() {
+  const bloque = $("repBloque").value, salon = $("repSalon").value, tipo = $("repTipo").value;
+  const aviso = $("repAviso");
+  if (!bloque || !salon || !tipo) { aviso.classList.add("hidden"); return; }
+  const similares = await buscarSimilares(bloque, salon, tipo);
+  // si mientras tanto cambió la selección, se ignora esta respuesta
+  if ($("repBloque").value !== bloque || $("repSalon").value !== salon || $("repTipo").value !== tipo) return;
+  if (!similares.length) { aviso.classList.add("hidden"); return; }
+  aviso.innerHTML = `⚠ Ya existe un reporte abierto de este salón y tipo de daño: ` +
+    similares.map(s => `<span class="num">${s.numero}</span> (${ETIQUETAS[s.estado]})`).join(", ") +
+    `. Verifica que no sea el mismo problema antes de enviar.`;
+  aviso.classList.remove("hidden");
+}
+
+function limpiarFormulario() {
+  $("repBloque").value = "";
+  $("repSalon").innerHTML = opcionesSalones("", false);
+  $("repTipo").value = "";
+  $("repEquipo").value = "";
+  $("repTitulo").value = "";
+  $("repDesc").value = "";
+  $("repFoto").value = "";
+  $("repFotoNombre").textContent = "Ninguna evidencia seleccionada";
+  $("repAviso").classList.add("hidden");
+  limpiarPreview();
+  fotoActual = null;
+}
+
+$("enviarReporteBtn").onclick = async () => {
+  const bloque = $("repBloque").value;
+  const salon = $("repSalon").value;
+  const tipo = $("repTipo").value;
+  const equipo = $("repEquipo").value.trim();
+  const titulo = $("repTitulo").value.trim();
+  const desc = $("repDesc").value.trim();
+
+  // RF01: campos obligatorios
+  const faltan = [];
+  if (!bloque) faltan.push("bloque");
+  if (!salon) faltan.push("salón");
+  if (!tipo) faltan.push("tipo de daño");
+  if (!desc) faltan.push("descripción");
+  if (faltan.length) return msg("repMsg", "Faltan campos obligatorios: " + faltan.join(", ") + ".", true);
+
+  const btn = $("enviarReporteBtn");
+  btn.disabled = true;
+  try {
+    // RF09: advertir si ya hay un reporte abierto igual
+    const similares = await buscarSimilares(bloque, salon, tipo);
+    if (similares.length) {
+      const nums = similares.map(s => `${s.numero} (${ETIQUETAS[s.estado]})`).join(", ");
+      if (!confirm(`Ya existe un reporte abierto de este salón y tipo de daño: ${nums}.\n\n¿Quieres enviar el tuyo de todos modos?`)) {
+        return msg("repMsg", "Envío cancelado. Revisa el reporte existente antes de enviar otro.", true);
+      }
+    }
+
+    // RF03: el número se muestra apenas se guarda el reporte
+    const t0 = performance.now();
+    const { data, error } = await sb.from("reportes")
+      .insert({ bloque, salon, equipo: equipo || null, tipo_dano: tipo, titulo: titulo || null, descripcion: desc })
+      .select("id").single();
+    if (error) throw error;
+    const seg = ((performance.now() - t0) / 1000).toFixed(1);
+    const numero = numRep(data.id);
+    const base = `Reporte enviado correctamente. Número de reporte: ${numero} (registrado en ${seg} s). Te enviaremos un correo de confirmación.`;
+    const file = fotoActual;
+    limpiarFormulario();
+    msg("repMsg", base + (file ? " Subiendo evidencia…" : ""));
+
+    // RF02: la evidencia se sube después, sin retrasar el número
+    if (file) {
+      try {
+        const tipoArch = tipoEvidencia(file);
+        const url = await subirArchivo("evidencias", file, tipoArch);
+        const { error: e2 } = await sb.rpc("adjuntar_evidencia", { p_id: data.id, p_url: url, p_tipo: tipoArch });
+        if (e2) throw e2;
+        msg("repMsg", base + " Evidencia adjuntada.");
+      } catch (err) {
+        msg("repMsg", `Reporte ${numero} enviado, pero no se pudo subir la evidencia (${textoError(err)}). Puedes agregarla desde "Mis reportes" con el botón Editar.`, true);
+      }
+    }
+  } catch (err) {
+    msg("repMsg", "No se pudo enviar el reporte: " + textoError(err), true);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+/* ---------- FILTROS (RF10) ---------- */
+
+function barraFiltros() {
+  const salones = filtros.bloque ? BLOQUES[filtros.bloque] : [...new Set(Object.values(BLOQUES).flat())];
+  const sel = (v, a) => v === a ? " selected" : "";
+  return `<div class="filtros">
+    <select onchange="setFiltroCampo('bloque', this.value)" aria-label="Filtrar por bloque">
+      <option value="">Todos los bloques</option>
+      ${Object.keys(BLOQUES).map(b => `<option${sel(filtros.bloque, b)}>${escapar(b)}</option>`).join("")}
+    </select>
+    <select onchange="setFiltroCampo('salon', this.value)" aria-label="Filtrar por salón">
+      <option value="">Todos los salones</option>
+      ${salones.map(s => `<option${sel(filtros.salon, s)}>${escapar(s)}</option>`).join("")}
+    </select>
+    <select onchange="setFiltroCampo('tipo', this.value)" aria-label="Filtrar por categoría">
+      <option value="">Todas las categorías</option>
+      ${Object.entries(TIPOS).map(([k, l]) => `<option value="${k}"${sel(filtros.tipo, k)}>${l}</option>`).join("")}
+    </select>
+  </div>`;
+}
+
+function setFiltroCampo(campo, valor) {
+  filtros[campo] = valor;
+  if (campo === "bloque" && valor && filtros.salon && !BLOQUES[valor].includes(filtros.salon)) filtros.salon = "";
+  renderizarVista();
+}
+window.setFiltroCampo = setFiltroCampo;
+
+function aplicarFiltros(lista) {
+  return lista.filter(r =>
+    (!filtros.bloque || r.bloque === filtros.bloque) &&
+    (!filtros.salon || r.salon === filtros.salon) &&
+    (!filtros.tipo || r.tipo_dano === filtros.tipo));
+}
+
+/* ---------- USUARIO: MIS REPORTES (RF04, RF06, RF11) ---------- */
+
+function renderMis() {
+  let mios = aplicarFiltros(estado.reportes.filter(r => r.autor_id === usuario.id));
+  mios.sort((a, b) => ordenMis === "asc" ? a.creado_en.localeCompare(b.creado_en) : b.creado_en.localeCompare(a.creado_en));
+  const hayReportes = estado.reportes.some(r => r.autor_id === usuario.id);
+  const orden = `<div class="row" style="margin-bottom:8px">
+      <label for="ordenMis" style="margin:0">Ordenar por fecha:</label>
+      <select id="ordenMis" style="width:auto;margin:0" onchange="setOrden(this.value)">
+        <option value="desc"${ordenMis === "desc" ? " selected" : ""}>Más recientes primero</option>
+        <option value="asc"${ordenMis === "asc" ? " selected" : ""}>Más antiguos primero</option>
+      </select>
+    </div>`;
+  $("listaMis").innerHTML = orden + barraFiltros() + (mios.length
+    ? mios.map(r => tarjeta(r, accionUsuario(r))).join("")
+    : `<p class="empty">${hayReportes ? "No hay reportes que coincidan con los filtros." : "Aún no has reportado daños."}</p>`);
+}
+
+function setOrden(v) { ordenMis = v; renderizarVista(); }
+window.setOrden = setOrden;
+
+// RF11: solo se puede editar mientras esté Reportado / Recibido
+function accionUsuario(r) {
+  if (r.estado !== "reportado") {
+    return `<p class="meta">Este reporte ya pasó a revisión técnica y no se puede editar.</p>`;
+  }
+  if (editando === r.id) {
+    return `<div class="composer">
+      <label class="meta">Descripción</label>
+      <textarea id="edDesc_${r.id}">${escapar(r.descripcion)}</textarea>
+      <label class="meta">Reemplazar o agregar evidencia (JPG, PNG o MP4, máx. 10 MB)</label>
+      <input type="file" accept=".jpg,.jpeg,.png,.mp4,image/jpeg,image/png,video/mp4" data-edit="${r.id}">
+      <p id="edMsg_${r.id}" class="msg error"></p>
+      <div class="row">
+        <button class="ok" onclick="guardarEdicion(${r.id})">Guardar cambios</button>
+        <button class="secondary" onclick="cancelarEdicion()">Cancelar</button>
+      </div>
+    </div>`;
+  }
+  return `<div class="row" style="margin-top:8px"><button class="secondary" onclick="editarReporte(${r.id})">Editar descripción o evidencia</button></div>`;
+}
+
+function editarReporte(id) { editando = id; archivoEdicion = null; renderizarVista(); }
+function cancelarEdicion() { editando = null; archivoEdicion = null; renderizarVista(); }
+
+async function guardarEdicion(id) {
+  const r = buscar(id);
+  if (!r) return;
+  const desc = $("edDesc_" + id).value.trim();
+  if (!desc) return msg("edMsg_" + id, "La descripción no puede quedar vacía.", true);
+  const cambios = {};
+  if (desc !== r.descripcion) cambios.descripcion = desc;
+  try {
+    if (archivoEdicion) {
+      const tipoArch = tipoEvidencia(archivoEdicion);
+      msg("edMsg_" + id, "Subiendo evidencia…");
+      cambios.evidencia_url = await subirArchivo("evidencias", archivoEdicion, tipoArch);
+      cambios.evidencia_tipo = tipoArch;
+    }
+    if (!Object.keys(cambios).length) return msg("edMsg_" + id, "No hiciste ningún cambio.", true);
+    const { data, error } = await sb.from("reportes").update(cambios).eq("id", id).select("id");
+    if (error) throw error;
+    if (!data.length) throw new Error("No se pudo guardar el cambio.");
+    editando = null;
+    archivoEdicion = null;
+    await cargarDatos();
+    renderizarVista();
+  } catch (err) {
+    msg("edMsg_" + id, textoError(err), true);
+    // si el reporte ya cambió de estado, se actualiza la lista para ocultar el botón de editar
+    try { await cargarDatos(); } catch (e) {}
+  }
+}
+window.editarReporte = editarReporte;
+window.cancelarEdicion = cancelarEdicion;
+window.guardarEdicion = guardarEdicion;
+
+/* ---------- TARJETAS Y MENSAJES ---------- */
+
+function hilo(r) {
+  if (!r.mensajes.length) return `<p class="meta">Sin mensajes todavía.</p>`;
+  return r.mensajes.map(m => {
+    const adjunto = m.archivo_url
+      ? ((m.archivo_tipo || "").startsWith("image/")
+          ? `<img class="foto" src="${escapar(m.archivo_url)}" alt="${escapar(m.archivo_nombre)}">`
+          : `<div class="meta">📎 <a href="${escapar(m.archivo_url)}" target="_blank" rel="noopener">${escapar(m.archivo_nombre)}</a></div>`)
+      : "";
+    return `<div class="mensaje">
+      <div class="meta"><strong>${escapar(m.autor_nombre)}</strong> (${ROLES[m.rol]}) · ${fmt(m.fecha)}</div>
+      ${m.texto ? `<p style="margin:4px 0">${escapar(m.texto)}</p>` : ""}
+      ${adjunto}
+    </div>`;
+  }).join("");
+}
+
+function composer(r, extra = "") {
+  return `<div class="composer">
+    <textarea id="txt_${r.id}" placeholder="Escribe un mensaje o nota"></textarea>
+    <label class="meta">Adjuntar archivo (máx. 2 MB)</label>
+    <input type="file" data-rid="${r.id}">
+    <div class="row">${extra}<button class="secondary" onclick="enviarMensaje(${r.id})">Enviar mensaje</button></div>
+  </div>`;
+}
+
+function pasos(r) {
+  const i = ORDEN_ESTADOS.indexOf(r.estado);
+  return `<div class="pasos">${ORDEN_ESTADOS.map((k, j) =>
+    `<span class="${j <= i ? "hecho" : ""}">${j <= i ? "●" : "○"} ${ETIQUETAS[k]}</span>`).join("")}</div>`;
+}
+
+function tarjeta(r, extra = "") {
+  const evid = !r.evidencia_url ? "" : (r.evidencia_tipo === "video/mp4"
+    ? `<video class="foto" src="${escapar(r.evidencia_url)}" controls preload="metadata"></video>`
+    : `<img class="foto" src="${escapar(r.evidencia_url)}" alt="Evidencia del daño">`);
+  const asignado = (r.area_asignada || r.asignado_a)
+    ? `<div class="meta">Asignado a: ${escapar(r.area_asignada || "—")}${r.asignado_a ? " · " + (r.asignado_a === "todos" ? "todos los técnicos" : escapar(nombreDe(r.asignado_a))) : ""}</div>`
+    : "";
+  const diag = (r.diagnostico || r.solucion)
+    ? `<div class="diag">
+        ${r.diagnostico ? `<div><strong>Diagnóstico:</strong> ${escapar(r.diagnostico)}</div>` : ""}
+        ${r.solucion ? `<div><strong>Solución / trabajo realizado:</strong> ${escapar(r.solucion)}</div>` : ""}
+        ${r.fecha_solucion ? `<div class="meta">Solucionado el ${fmt(r.fecha_solucion)}</div>` : ""}
+      </div>`
+    : "";
+  const editado = r.ultima_edicion ? `<div class="meta">Última edición: ${fmt(r.ultima_edicion)}</div>` : "";
+  const hist = r.historial.map(h => `<li>${fmt(h.fecha)}: ${escapar(h.texto)}</li>`).join("");
+  return `
+    <div class="report">
+      <div class="row sb">
+        <strong><span class="num">${numRep(r.id)}</span> · ${escapar(r.titulo)}</strong>
+        <span class="badge ${r.estado}">${ETIQUETAS[r.estado]}</span>
+      </div>
+      <div class="meta">${escapar(r.bloque)} · ${escapar(r.salon)}${r.equipo ? " · Equipo: " + escapar(r.equipo) : ""} · ${TIPOS[r.tipo_dano] || escapar(r.tipo_dano)}</div>
+      <div class="meta">Reportado por ${escapar(r.autor_nombre)} · ${fmt(r.creado_en)}</div>
+      ${asignado}
+      ${editado}
+      ${pasos(r)}
+      <p style="margin:6px 0">${escapar(r.descripcion)}</p>
+      ${evid}
+      ${diag}
+      <div style="margin-top:8px">${hilo(r)}</div>
+      ${extra}
+      <details style="margin-top:8px">
+        <summary class="meta">Historial de cambios</summary>
+        <ul class="meta">${hist}</ul>
+      </details>
+    </div>`;
+}
+
+function subtabs(opciones, fn) {
+  return `<div class="tabs">${opciones.map(([k, l]) => {
+    const n = aplicarFiltros(estado.reportes.filter(r => r.estado === k && (usuario.rol !== "tecnico" || puedeVerTecnico(r)))).length;
+    return `<button class="${k === filtroBuzon ? "active" : ""}" onclick="${fn}('${k}')">${l} (${n})</button>`;
+  }).join("")}</div>`;
+}
+
+function puedeVerTecnico(r) {
+  return r.asignado_a === usuario.correo || r.asignado_a === "todos";
+}
+
+/* ---------- BUZÓN ADMINISTRATIVO (RF08) ---------- */
+
+function renderBuzon() {
+  if (usuario.rol === "tecnico") return renderBuzonTecnico();
+  $("tituloBuzon").textContent = "Buzón de reportes";
+  const lista = aplicarFiltros(estado.reportes.filter(r => r.estado === filtroBuzon))
+    .sort((a, b) => b.creado_en.localeCompare(a.creado_en));
+  const opciones = [["reportado", "Pendientes"], ["en_revision", "En revisión"], ["en_reparacion", "En reparación"], ["solucionado", "Solucionados"]];
+  $("contenidoBuzon").innerHTML = barraFiltros() + subtabs(opciones, "setFiltro") + (lista.length
+    ? lista.map(r => tarjeta(r, r.estado === "reportado" ? accionEnviarTecnico(r) : composer(r))).join("")
+    : `<p class="empty">No hay reportes en esta lista.</p>`);
+}
+
+function accionEnviarTecnico(r) {
+  const cats = Object.entries(TIPOS).map(([k, l]) => `<option value="${k}"${k === r.tipo_dano ? " selected" : ""}>${l}</option>`).join("");
+  const areas = `<option value="">Asignar a…</option>` + AREAS.map(a => `<option>${escapar(a)}</option>`).join("");
+  const tecs = [`<option value="todos">Todos los técnicos</option>`]
+    .concat(tecnicos().map(t => `<option value="${escapar(t.correo)}">${escapar(t.nombre)}</option>`)).join("");
+  return composer(r, `
+    <select id="cat_${r.id}" style="width:auto;margin:0" aria-label="Categoría">${cats}</select>
+    <select id="area_${r.id}" style="width:auto;margin:0" aria-label="Área responsable">${areas}</select>
+    <select id="dest_${r.id}" style="width:auto;margin:0" aria-label="Técnico">${tecs}</select>
+    <button class="ok" onclick="enviarATecnico(${r.id})">Enviar a técnico</button>`);
+}
+
+async function insertarMensaje(reporteId, texto, archivo) {
+  const datos = { reporte_id: reporteId, texto: texto || null };
+  if (archivo) {
+    datos.archivo_url = await subirArchivo("adjuntos", archivo);
+    datos.archivo_nombre = archivo.name;
+    datos.archivo_tipo = archivo.type || "";
+  }
+  const { error } = await sb.from("mensajes").insert(datos);
+  if (error) throw error;
+}
+
+async function enviarATecnico(id) {
+  const r = buscar(id);
+  if (!r) return;
+  const tipo = $("cat_" + id).value;
+  const area = $("area_" + id).value;
+  const dest = $("dest_" + id).value;
+  if (!area) return alert("Elige a qué área se asigna el reporte: Coordinación de Laboratorios o CIADTI.");
+  const txt = $(`txt_${id}`).value.trim();
+  const archivo = archivosPend[id] || null;
+  try {
+    const { data, error } = await sb.from("reportes")
+      .update({ tipo_dano: tipo, area_asignada: area, asignado_a: dest, estado: "en_revision" })
+      .eq("id", id).select("id");
+    if (error) throw error;
+    if (!data.length) throw new Error("No se pudo actualizar el reporte.");
+    if (txt || archivo) await insertarMensaje(id, txt, archivo);
+    delete archivosPend[id];
+    filtroBuzon = "en_revision";
+    await cargarDatos();
+    renderizarVista();
+  } catch (err) {
+    alert(textoError(err));
+    await refrescarDatos();
+    renderizarVista();
+  }
+}
+
+function setFiltro(k) {
+  filtroBuzon = k;
+  renderizarVista();
+}
+window.setFiltro = setFiltro;
+
+async function enviarMensaje(id) {
+  const r = buscar(id);
+  if (!r) return;
+  const txt = $(`txt_${id}`).value.trim();
+  const archivo = archivosPend[id] || null;
+  if (!txt && !archivo) return alert("Escribe un mensaje o adjunta un archivo.");
+  try {
+    await insertarMensaje(id, txt, archivo);
+    delete archivosPend[id];
+    await cargarDatos();
+    renderizarVista();
+  } catch (err) {
+    alert(textoError(err));
+  }
+}
+window.enviarMensaje = enviarMensaje;
+window.enviarATecnico = enviarATecnico;
+
+/* ---------- BUZÓN TÉCNICO (RF12) ---------- */
+
+function renderBuzonTecnico() {
+  $("tituloBuzon").textContent = "Buzón de reparaciones";
+  const lista = aplicarFiltros(estado.reportes.filter(r => r.estado === filtroBuzon && puedeVerTecnico(r)))
+    .sort((a, b) => a.creado_en.localeCompare(b.creado_en));
+  const opciones = [["en_revision", "En revisión técnica"], ["en_reparacion", "En reparación"], ["solucionado", "Solucionados"]];
+  $("contenidoBuzon").innerHTML = barraFiltros() + subtabs(opciones, "setFiltro") + (lista.length
+    ? lista.map(r => tarjeta(r, r.estado === "solucionado" ? composer(r) : accionTecnico(r))).join("")
+    : `<p class="empty">No tienes reportes en esta lista.</p>`);
+}
+
+function accionTecnico(r) {
+  return `<div class="composer">
+      <label class="meta">Diagnóstico</label>
+      <textarea id="diag_${r.id}" placeholder="¿Qué falla se encontró?">${escapar(r.diagnostico || "")}</textarea>
+      <label class="meta">Trabajo realizado / solución</label>
+      <textarea id="sol_${r.id}" placeholder="¿Qué se hizo para repararlo?">${escapar(r.solucion || "")}</textarea>
+      <div class="row">
+        <button class="secondary" onclick="guardarDiagnostico(${r.id})">Guardar diagnóstico y solución</button>
+        ${r.estado === "en_revision" ? `<button class="secondary" onclick="pasarAReparacion(${r.id})">Pasar a reparación</button>` : ""}
+        <button class="ok" onclick="resolver(${r.id})">Marcar como solucionado</button>
+      </div>
+    </div>` + composer(r);
+}
+
+function leerDiagnostico(id) {
+  return { diagnostico: $("diag_" + id).value.trim(), solucion: $("sol_" + id).value.trim() };
+}
+
+async function actualizarReporte(id, cambios) {
+  try {
+    const { data, error } = await sb.from("reportes").update(cambios).eq("id", id).select("id");
+    if (error) throw error;
+    if (!data.length) throw new Error("No se pudo actualizar el reporte.");
+    await cargarDatos();
+    renderizarVista();
+    return true;
+  } catch (err) {
+    alert(textoError(err));
+    return false;
+  }
+}
+
+async function guardarDiagnostico(id) {
+  const d = leerDiagnostico(id);
+  if (!d.diagnostico && !d.solucion) return alert("Escribe el diagnóstico o el trabajo realizado.");
+  await actualizarReporte(id, { diagnostico: d.diagnostico || null, solucion: d.solucion || null });
+}
+
+async function pasarAReparacion(id) {
+  const d = leerDiagnostico(id);
+  const ok = await actualizarReporte(id, {
+    diagnostico: d.diagnostico || null, solucion: d.solucion || null, estado: "en_reparacion"
+  });
+  if (ok) { filtroBuzon = "en_reparacion"; renderizarVista(); }
+}
+
+async function resolver(id) {
+  const d = leerDiagnostico(id);
+  if (!d.diagnostico || !d.solucion) {
+    return alert("Para marcar como Solucionado debes registrar el diagnóstico y el trabajo realizado.");
+  }
+  const ok = await actualizarReporte(id, { diagnostico: d.diagnostico, solucion: d.solucion, estado: "solucionado" });
+  if (ok) { filtroBuzon = "solucionado"; renderizarVista(); }
+}
+window.guardarDiagnostico = guardarDiagnostico;
+window.pasarAReparacion = pasarAReparacion;
+window.resolver = resolver;
+
+/* ---------- HISTORIAL POR SALÓN Y EQUIPO (RF07) ---------- */
+
+function llenarEquiposHist() {
+  const b = $("histBloque").value, s = $("histSalon").value;
+  const vistos = new Map();
+  estado.reportes
+    .filter(r => r.equipo && (!b || r.bloque === b) && (!s || r.salon === s))
+    .forEach(r => { const k = r.equipo.trim().toLowerCase(); if (!vistos.has(k)) vistos.set(k, r.equipo.trim()); });
+  const actual = $("histEquipo").value;
+  $("histEquipo").innerHTML = `<option value="">Todos los equipos</option>` +
+    [...vistos].map(([k, v]) => `<option value="${escapar(k)}">${escapar(v)}</option>`).join("");
+  $("histEquipo").value = vistos.has(actual) ? actual : "";
+}
+
+function renderHistorial() {
+  llenarEquiposHist();
+  const b = $("histBloque").value, s = $("histSalon").value, e = $("histEquipo").value;
+  const lista = estado.reportes
+    .filter(r => (!b || r.bloque === b) && (!s || r.salon === s) && (!e || (r.equipo || "").trim().toLowerCase() === e))
+    .sort((x, y) => y.creado_en.localeCompare(x.creado_en));
+  const resueltos = lista.filter(r => r.estado === "solucionado").length;
+  $("listaHistorial").innerHTML = lista.length
+    ? `<p class="meta">${lista.length} reporte(s) · ${resueltos} solucionado(s)</p>` + lista.map(r => tarjeta(r)).join("")
+    : `<p class="empty">No hay reportes registrados con esa selección.</p>`;
+}
+
+/* ---------- NOTIFICACIONES ---------- */
+
+function renderNotif() {
+  const lista = estado.notificaciones;
+  const correo = n => n.correo_estado === "enviado" ? " · ✉ correo enviado"
+    : n.correo_estado === "pendiente" ? " · ✉ correo en camino"
+    : n.correo_estado === "error" ? " · ✉ no se pudo enviar el correo" : "";
+  $("listaNotif").innerHTML = lista.length
+    ? lista.map(n => `<div class="notif">${escapar(n.texto)}<div class="meta">${fmt(n.fecha)}${correo(n)}</div></div>`).join("")
+    : `<p class="empty">No tienes notificaciones.</p>`;
+}
+
+/* ---------- ADMINISTRADOR PRINCIPAL: CUENTAS Y CÓDIGOS ---------- */
+
+function estadoCodigo(c) {
+  if (c.usado_en) return { texto: "Usado", clase: "en_revision" };
+  if (c.revocado_en) return { texto: "Revocado", clase: "inactiva" };
+  if (c.vence_en && new Date(c.vence_en) <= new Date()) return { texto: "Vencido", clase: "inactiva" };
+  return { texto: "Vigente", clase: "activa" };
+}
+
+function renderCuentas() {
+  const caja = codigoNuevo
+    ? `<div class="notif">
+        <div class="meta">Código para ${ROLES[codigoNuevo.rol]}${codigoNuevo.vence ? " · vence el " + fmt(codigoNuevo.vence) : " · sin vencimiento"}</div>
+        <div class="codigo">${escapar(codigoNuevo.codigo)}</div>
+        <button onclick="copiarCodigo()">Copiar código</button>
+        <div class="meta">Cópialo ahora: por seguridad no se vuelve a mostrar. Sirve para una sola cuenta.</div>
+      </div>`
+    : "";
+
+  const codigos = estado.codigos.length
+    ? estado.codigos.map(c => {
+        const e = estadoCodigo(c);
+        return `<div class="report">
+          <div class="row sb">
+            <strong>${ROLES[c.rol]} · termina en ${escapar(c.pista)}</strong>
+            <span class="badge ${e.clase}">${e.texto}</span>
+          </div>
+          <div class="meta">Creado ${fmt(c.creado_en)} · ${c.vence_en ? "vence " + fmt(c.vence_en) : "sin vencimiento"}</div>
+          ${c.usado_en ? `<div class="meta">Usado por ${escapar(nombrePorId(c.usado_por))} el ${fmt(c.usado_en)}</div>` : ""}
+          ${e.texto === "Vigente" ? `<div class="row" style="margin-top:6px"><button class="secondary" onclick="revocarCodigo(${c.id})">Revocar</button></div>` : ""}
+        </div>`;
+      }).join("")
+    : `<p class="empty">Aún no has generado códigos.</p>`;
+
+  const personal = estado.perfiles
+    .filter(p => p.rol === "administrativo" || p.rol === "tecnico")
+    .sort((a, b) => a.nombre.localeCompare(b.nombre));
+  const cuentas = personal.length
+    ? personal.map(p => `<div class="report">
+        <div class="row sb">
+          <strong>${escapar(p.nombre)}</strong>
+          <span class="badge ${p.activo === false ? "inactiva" : "activa"}">${p.activo === false ? "Desactivada" : "Activa"}</span>
+        </div>
+        <div class="meta">${escapar(p.correo)}</div>
+        <div class="row" style="margin-top:6px">
+          <select style="width:auto;margin:0" onchange="cambiarRolCuenta('${p.id}', this.value)" aria-label="Cargo">
+            <option value="tecnico"${p.rol === "tecnico" ? " selected" : ""}>Técnico</option>
+            <option value="administrativo"${p.rol === "administrativo" ? " selected" : ""}>Administrativo</option>
+            <option value="reportero">Usuario (quitar cargo)</option>
+          </select>
+          <button class="secondary" onclick="alternarCuenta('${p.id}', ${p.activo === false})">${p.activo === false ? "Reactivar" : "Desactivar"}</button>
+        </div>
+      </div>`).join("")
+    : `<p class="empty">Todavía no hay cuentas técnicas ni administrativas.</p>`;
+
+  $("contenidoCuentas").innerHTML = `
+    <h3 class="sub">Generar código de invitación</h3>
+    <label for="codRol">Cargo</label>
+    <select id="codRol">
+      <option value="tecnico">Técnico</option>
+      <option value="administrativo">Administrativo</option>
+    </select>
+    <label for="codVence">Vence (opcional)</label>
+    <input id="codVence" type="datetime-local">
+    <button onclick="generarCodigo()">Generar código</button>
+    <p id="codMsg" class="msg"></p>
+    ${caja}
+    <h3 class="sub">Cuentas técnicas y administrativas</h3>
+    ${cuentas}
+    <h3 class="sub">Códigos generados</h3>
+    ${codigos}`;
+}
+
+async function generarCodigo() {
+  const rol = $("codRol").value;
+  const v = $("codVence").value;
+  let vence = null;
+  if (v) {
+    const d = new Date(v);
+    if (isNaN(d) || d <= new Date()) return msg("codMsg", "La fecha de vencimiento debe ser futura.", true);
+    vence = d.toISOString();
+  }
+  try {
+    const { data, error } = await sb.rpc("generar_codigo_invitacion", { p_rol: rol, p_vence_en: vence });
+    if (error) throw error;
+    codigoNuevo = { codigo: data, rol, vence };
+    await cargarDatos();
+    renderizarVista();
+  } catch (err) {
+    msg("codMsg", textoError(err), true);
+  }
+}
+
+async function copiarCodigo() {
+  if (!codigoNuevo) return;
+  try {
+    await navigator.clipboard.writeText(codigoNuevo.codigo);
+    msg("codMsg", "Código copiado.");
+  } catch (err) {
+    prompt("Copia el código:", codigoNuevo.codigo);
+  }
+}
+
+async function revocarCodigo(id) {
+  if (!confirm("¿Revocar este código? Ya no podrá usarse para registrarse.")) return;
+  try {
+    const { error } = await sb.rpc("revocar_codigo_invitacion", { p_id: id });
+    if (error) throw error;
+    await cargarDatos();
+    renderizarVista();
+  } catch (err) { alert(textoError(err)); }
+}
+
+async function cambiarRolCuenta(id, rol) {
+  const p = estado.perfiles.find(x => x.id === id);
+  const aviso = rol === "reportero"
+    ? `¿Quitar el cargo a ${p.nombre}? Pasará a ser usuario común y perderá el acceso al buzón.`
+    : `¿Cambiar el cargo de ${p.nombre} a ${ROLES[rol]}?`;
+  if (!confirm(aviso)) { renderizarVista(); return; }   // restablece la lista si cancelan
+  try {
+    const { error } = await sb.rpc("cambiar_rol_cuenta", { p_id: id, p_rol: rol });
+    if (error) throw error;
+  } catch (err) { alert(textoError(err)); }
+  await refrescarDatos();
+  renderizarVista();
+}
+
+async function alternarCuenta(id, activar) {
+  const p = estado.perfiles.find(x => x.id === id);
+  if (!confirm(activar ? `¿Reactivar la cuenta de ${p.nombre}?` : `¿Desactivar la cuenta de ${p.nombre}? No podrá entrar ni usar el sistema.`)) return;
+  try {
+    const { error } = await sb.rpc("cambiar_estado_cuenta", { p_id: id, p_activo: activar });
+    if (error) throw error;
+  } catch (err) { alert(textoError(err)); }
+  await refrescarDatos();
+  renderizarVista();
+}
+window.generarCodigo = generarCodigo;
+window.copiarCodigo = copiarCodigo;
+window.revocarCodigo = revocarCodigo;
+window.cambiarRolCuenta = cambiarRolCuenta;
+window.alternarCuenta = alternarCuenta;
+
+/* ---------- ACTUALIZACIÓN AUTOMÁTICA (RF04) ---------- */
+
+// Marca la vista como "en uso" cuando la persona está escribiendo, para no borrarle el texto
+document.addEventListener("input", e => {
+  if (e.target.closest && e.target.closest("#appView")) sucio = true;
+});
+
+// Si el administrador principal cambia tu cargo o desactiva tu cuenta, se aplica en segundos
+async function verificarSesion() {
+  try {
+    const p = await obtenerPerfil(usuario.id);
+    if (!p) return true;
+    if (p.activo === false) { alert("Tu cuenta fue desactivada."); await salir(); return false; }
+    if (p.rol !== usuario.rol) { usuario = p; abrirApp(); return false; }
+  } catch (err) { console.error(err); }
+  return true;
+}
+
+async function tickRefresco() {
+  if (!usuario || document.hidden) return;
+  if (await verificarSesion() === false) return;
+  await refrescarDatos();
+  if (vistaActual.render && !sucio && editando === null) renderizarVista();
+}
+setInterval(tickRefresco, REFRESCO_MS);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) tickRefresco(); });
+
+/* ---------- EVENTOS E INICIO ---------- */
+
+$("histBloque").onchange = () => { $("histSalon").innerHTML = opcionesSalones($("histBloque").value, true); renderizarVista(); };
+$("histSalon").onchange = renderizarVista;
+$("histEquipo").onchange = renderizarVista;
+$("loginBtn").onclick = entrar;
+$("toggleRegBtn").onclick = toggleRegistro;
+$("logoutBtn").onclick = salir;
+
+async function iniciar() {
+  if (!sb) {
+    mostrarError(configurado
+      ? "No se pudo cargar la librería de Supabase. Revisa tu conexión a internet."
+      : "Falta configurar SUPABASE_URL y SUPABASE_ANON_KEY al inicio del script.");
+    return;
+  }
+  try {
+    const { data } = await sb.auth.getSession();
+    if (data.session) {
+      const perfil = await obtenerPerfil(data.session.user.id);
+      if (perfil && perfil.activo !== false) { usuario = perfil; abrirApp(); }
+      else if (perfil) await sb.auth.signOut();
+    }
+  } catch (err) { console.error(err); }
+}
+iniciar();
+</script>
+</body>
+</html>
