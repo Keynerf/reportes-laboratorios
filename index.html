@@ -102,40 +102,6 @@
       margin-bottom: 16px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     }
-    .info-banner {
-      background: rgba(37, 99, 235, 0.08);
-      border: 1px solid rgba(37, 99, 235, 0.25);
-      border-radius: var(--radius);
-      padding: 12px 14px;
-      font-size: 0.88rem;
-      color: var(--text);
-      margin-bottom: 16px;
-    }
-    .stakeholder-details summary {
-      cursor: pointer;
-      font-weight: 600;
-      color: var(--accent);
-      margin-top: 6px;
-      font-size: 0.84rem;
-    }
-    .stakeholder-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 10px;
-      margin-top: 10px;
-    }
-    .stakeholder-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-      font-size: 0.82rem;
-    }
-    .stakeholder-card strong {
-      display: block;
-      margin-bottom: 3px;
-      color: var(--text);
-    }
     h2 {
       margin: 0 0 14px;
       font-size: 1.15rem;
@@ -318,7 +284,6 @@
     @media (prefers-color-scheme: dark) {
       .area-badge { color: #38bdf8; }
     }
-    /* Barra visual de progreso de 4 etapas */
     .stepper {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -485,31 +450,9 @@
   </header>
 
   <main>
-    <div class="info-banner">
-      <strong>Sistema de Gestión y Trazabilidad de Daños — Sede Villa del Rosario:</strong>
-      Canal único institucional para reportar, clasificar y resolver fallas en aulas, laboratorios y talleres especializados con seguimiento en tiempo real.
-      <details class="stakeholder-details">
-        <summary>Ver actores involucrados y flujo de atención institucional</summary>
-        <div class="stakeholder-grid">
-          <div class="stakeholder-card">
-            <strong>Defensores (Reportar)</strong>
-            Estudiantes y docentes de la sede Villa del Rosario registran fallas con evidencia y siguen los 4 estados: <em>Reportado → En revisión → En reparación → Solucionado</em>.
-          </div>
-          <div class="stakeholder-card">
-            <strong>Promotores (Gestionar)</strong>
-            Coordinación Administrativa clasifica y deriva cada caso a <em>Coordinación de Laboratorios</em>, <em>CIADTI</em> o <em>Recursos Físicos</em>.
-          </div>
-          <div class="stakeholder-card">
-            <strong>Personal Técnico (Resolver)</strong>
-            Técnicos asignados diagnostican, ejecutan el mantenimiento preventivo/correctivo y documentan la solución.
-          </div>
-          <div class="stakeholder-card">
-            <strong>Comunicación Formal</strong>
-            Trazabilidad histórica por salón/equipo, notificaciones institucionales por correo y generación de informes ejecutivos.
-          </div>
-        </div>
-      </details>
-    </div>
+    <p class="meta" style="margin: 0 0 14px; font-size: 0.82rem;">
+      Prototipo académico de práctica — Asignatura Gestión de Proyectos (Sede Villa del Rosario). No constituye un canal oficial de la Universidad de Pamplona.
+    </p>
 
     <!-- PANTALLA DE AUTENTICACIÓN -->
     <section id="authSection" class="card" style="max-width:480px; margin:0 auto;">
@@ -557,7 +500,7 @@
     <section id="appSection" class="hidden">
       <nav id="navTabs" class="nav-tabs"></nav>
 
-      <!-- VISTA 1: REPORTAR DAÑO (Usuario común: Estudiante / Docente) -->
+      <!-- VISTA 1: REPORTAR DAÑO -->
       <div id="viewReportar" class="card hidden">
         <h2>Reportar daño o falla — Sede Villa del Rosario</h2>
         <div class="grid-2">
@@ -628,13 +571,13 @@
         </div>
       </div>
 
-      <!-- VISTA 2: MIS REPORTES (Usuario común) -->
+      <!-- VISTA 2: MIS REPORTES -->
       <div id="viewMisReportes" class="card hidden">
         <h2>Mis reportes y seguimiento</h2>
         <div id="listaMisReportes"></div>
       </div>
 
-      <!-- VISTA 3: BUZÓN DE GESTIÓN (Administrativo / Encargado de Área / Técnico / Superadmin) -->
+      <!-- VISTA 3: BUZÓN DE GESTIÓN -->
       <div id="viewBuzon" class="card hidden">
         <h2 id="tituloBuzon">Buzón de reportes</h2>
         <div id="subTabsBuzon" class="sub-tabs"></div>
@@ -661,7 +604,7 @@
         <div id="listaBuzon"></div>
       </div>
 
-      <!-- VISTA 4: CUENTAS Y CÓDIGOS DE INVITACIÓN (Administrador principal) -->
+      <!-- VISTA 4: CUENTAS Y CÓDIGOS DE INVITACIÓN -->
       <div id="viewAdmin" class="card hidden">
         <h2>Cuentas y códigos de invitación</h2>
 
@@ -725,7 +668,7 @@
         </div>
       </div>
 
-      <!-- VISTA 5: HISTORIAL POR SALÓN Y EQUIPO + INFORMES FORMALES -->
+      <!-- VISTA 5: HISTORIAL E INFORMES -->
       <div id="viewHistorial" class="card hidden">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
           <h2 style="margin:0;">Historial por salón y equipo</h2>
@@ -1355,7 +1298,7 @@
         });
         if (error) throw error;
 
-        const rep = estado.reportes.find(r => r.id === id);
+        const rep = estado.reportes.find(r => String(r.id) === String(id));
         if (rep && rep.usuario_id && rep.usuario_id !== usuario.id) {
           await sb.from("notificaciones").insert({
             usuario_id: rep.usuario_id,
@@ -1372,8 +1315,8 @@
     }
 
     function construirTextoFormalReporte(r) {
-      const autor = estado.perfiles.find(p => p.id === r.usuario_id);
-      const tecnico = estado.perfiles.find(p => p.id === r.tecnico_id);
+      const autor = estado.perfiles.find(p => String(p.id) === String(r.usuario_id));
+      const tecnico = estado.perfiles.find(p => String(p.id) === String(r.tecnico_id));
       const lineas = [
         `UNIVERSIDAD DE PAMPLONA - SEDE VILLA DEL ROSARIO`,
         `Sistema de Gestión y Trazabilidad de Daños en Laboratorios y Aulas`,
@@ -1401,25 +1344,31 @@
     }
 
     function notificarPorCorreo(id) {
-      const r = estado.reportes.find(x => x.id === id);
-      if (!r) return;
-      const autor = estado.perfiles.find(p => p.id === r.usuario_id);
+      const r = estado.reportes.find(x => String(x.id) === String(id));
+      if (!r) return alert("No se encontró el reporte.");
+      const autor = estado.perfiles.find(p => String(p.id) === String(r.usuario_id));
       const destinatario = autor && autor.correo ? autor.correo : "";
       const asunto = `[Unipamplona Villa del Rosario] Actualización Reporte ${r.numero || ""} - ${ESTADOS[r.estado] || r.estado}`;
       const cuerpo = construirTextoFormalReporte(r);
       const mailto = `mailto:${encodeURIComponent(destinatario)}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
-      window.location.href = mailto;
+      window.open(mailto, "_blank") || (window.location.href = mailto);
     }
 
     async function copiarResumenReporte(id) {
-      const r = estado.reportes.find(x => x.id === id);
-      if (!r) return;
+      const r = estado.reportes.find(x => String(x.id) === String(id));
+      if (!r) return alert("No se encontró el reporte.");
       const texto = construirTextoFormalReporte(r);
       try {
         await navigator.clipboard.writeText(texto);
         alert(`Resumen formal del reporte ${r.numero || ""} copiado al portapapeles.`);
       } catch (_) {
-        prompt("Copia el resumen formal del reporte:", texto);
+        const ta = document.createElement("textarea");
+        ta.value = texto;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        alert(`Resumen formal del reporte ${r.numero || ""} copiado al portapapeles.`);
       }
     }
 
@@ -1468,7 +1417,6 @@
 
       let lista = [...estado.reportes];
 
-      // Filtrado estricto por rol
       if (usuario.rol === "coordinador_area") {
         lista = lista.filter(r => r.area && r.area === usuario.area);
       } else if (usuario.rol === "tecnico") {
@@ -1478,7 +1426,6 @@
         );
       }
 
-      // Filtrado por sub-pestaña
       if (filtroBuzon === "pendientes") {
         if (usuario.rol === "administrativo" || usuario.rol === "superadmin") {
           lista = lista.filter(r => r.estado === "reportado");
@@ -1495,7 +1442,6 @@
         lista = lista.filter(r => ["solucionado", "rechazado"].includes(r.estado));
       }
 
-      // Filtros rápidos de búsqueda y tipo
       const q = ($("buzonBusqueda") ? $("buzonBusqueda").value : "").trim().toLowerCase();
       const tipoSel = $("buzonFiltroTipo") ? $("buzonFiltroTipo").value : "";
       if (q) {
@@ -1526,7 +1472,6 @@
 
     /* ---------- ACCIONES SOBRE REPORTES ---------- */
 
-    // 1. Administrativo deriva al área (SIN asignar técnico)
     async function derivarAlArea(id) {
       const area = $(`selArea_${id}`).value;
       const nota = $(`notaAdm_${id}`).value.trim();
@@ -1560,7 +1505,7 @@
           });
         }
 
-        const rep = estado.reportes.find(r => r.id === id);
+        const rep = estado.reportes.find(r => String(r.id) === String(id));
         const encargadosArea = estado.perfiles.filter(p =>
           p.rol === "coordinador_area" && p.area === area && p.activo !== false
         );
@@ -1590,7 +1535,6 @@
       }
     }
 
-    // 2A. Encargado de Área asigna un técnico
     async function asignarTecnicoArea(id) {
       const tecnicoId = $(`selTec_${id}`).value;
       const nota = $(`notaArea_${id}`).value.trim();
@@ -1608,7 +1552,7 @@
           .eq("id", id);
         if (error) throw error;
 
-        const tecObj = estado.perfiles.find(p => p.id === tecnicoId);
+        const tecObj = estado.perfiles.find(p => String(p.id) === String(tecnicoId));
         const nombreTec = tecObj ? tecObj.nombre : "Todos los técnicos";
 
         await registrarHistorial(
@@ -1629,7 +1573,7 @@
           });
         }
 
-        const rep = estado.reportes.find(r => r.id === id);
+        const rep = estado.reportes.find(r => String(r.id) === String(id));
         const notifs = [];
         if (rep && rep.usuario_id) {
           notifs.push({
@@ -1640,7 +1584,7 @@
           });
         }
         const tecnicosDestino = tecnicoId
-          ? estado.perfiles.filter(p => p.id === tecnicoId)
+          ? estado.perfiles.filter(p => String(p.id) === String(tecnicoId))
           : estado.perfiles.filter(p => p.rol === "tecnico" && p.activo !== false);
 
         tecnicosDestino.forEach(t => {
@@ -1660,7 +1604,6 @@
       }
     }
 
-    // 2B. Encargado de Área rechaza solicitud (broma o reporte falso)
     async function rechazarReporteArea(id) {
       const motivo = $(`motivoRechazo_${id}`).value.trim();
       if (!motivo) {
@@ -1681,7 +1624,7 @@
 
         await registrarHistorial(id, "Reporte rechazado", `Rechazado por ${usuario.nombre} (${usuario.area}): ${motivo}`);
 
-        const rep = estado.reportes.find(r => r.id === id);
+        const rep = estado.reportes.find(r => String(r.id) === String(id));
         if (rep && rep.usuario_id) {
           await sb.from("notificaciones").insert({
             usuario_id: rep.usuario_id,
@@ -1697,7 +1640,6 @@
       }
     }
 
-    // 3. Técnico actualiza reparación o cierra como solucionado
     async function actualizarTecnico(id, nuevoEstado) {
       const diag = $(`diagTec_${id}`).value.trim();
       const sol = $(`solTec_${id}`).value.trim();
@@ -1736,7 +1678,7 @@
           });
         }
 
-        const rep = estado.reportes.find(r => r.id === id);
+        const rep = estado.reportes.find(r => String(r.id) === String(id));
         if (rep && rep.usuario_id) {
           await sb.from("notificaciones").insert({
             usuario_id: rep.usuario_id,
@@ -1757,16 +1699,15 @@
     /* ---------- TARJETA COMPARTIDA DE REPORTE ---------- */
 
     function renderTarjetaReporte(r, enBuzon) {
-      const autor = estado.perfiles.find(p => p.id === r.usuario_id);
-      const tecnico = estado.perfiles.find(p => p.id === r.tecnico_id);
-      const hList = estado.historial.filter(h => h.reporte_id === r.id);
-      const mList = estado.mensajes.filter(m => m.reporte_id === r.id);
+      const autor = estado.perfiles.find(p => String(p.id) === String(r.usuario_id));
+      const tecnico = estado.perfiles.find(p => String(p.id) === String(r.tecnico_id));
+      const hList = estado.historial.filter(h => String(h.reporte_id) === String(r.id));
+      const mList = estado.mensajes.filter(m => String(m.reporte_id) === String(r.id));
       const tecnicosActivos = estado.perfiles.filter(p => p.rol === "tecnico" && p.activo !== false);
       const recurrencia = contarRecurrenciaSalon(r);
 
       let bloquesAccion = "";
 
-      // Edición del usuario común mientras esté en 'reportado'
       if (!enBuzon && usuario.rol === "reportero" && r.estado === "reportado") {
         bloquesAccion += `
           <details class="action-panel">
@@ -1783,7 +1724,6 @@
         `;
       }
 
-      // Panel del Administrativo (solo deriva al área, SIN técnico)
       if (enBuzon && (usuario.rol === "administrativo" || usuario.rol === "superadmin") && r.estado === "reportado") {
         bloquesAccion += `
           <div class="action-panel">
@@ -1804,7 +1744,6 @@
         `;
       }
 
-      // Panel del Encargado de Área (Asignar técnico O Rechazar solicitud)
       if (enBuzon && usuario.rol === "coordinador_area" && r.area === usuario.area && ["en_revision", "en_reparacion"].includes(r.estado)) {
         bloquesAccion += `
           <div class="action-panel">
@@ -1814,7 +1753,7 @@
                 <label>Asignar a técnico</label>
                 <select id="selTec_${r.id}">
                   <option value="">Todos los técnicos disponibles</option>
-                  ${tecnicosActivos.map(t => `<option value="${esc(t.id)}" ${r.tecnico_id === t.id ? "selected" : ""}>${esc(t.nombre)}</option>`).join("")}
+                  ${tecnicosActivos.map(t => `<option value="${esc(t.id)}" ${String(r.tecnico_id) === String(t.id) ? "selected" : ""}>${esc(t.nombre)}</option>`).join("")}
                 </select>
                 <label>Instrucciones para el técnico (opcional)</label>
                 <textarea id="notaArea_${r.id}" placeholder="Detalle técnico o prioridad..."></textarea>
@@ -1836,7 +1775,6 @@
         `;
       }
 
-      // Panel del Técnico
       if (enBuzon && usuario.rol === "tecnico" && ["en_revision", "en_reparacion"].includes(r.estado)) {
         bloquesAccion += `
           <div class="action-panel">
@@ -2121,7 +2059,7 @@
         ["Numero", "Fecha", "Bloque", "Salon", "Equipo", "Tipo_Dano", "Area_Asignada", "Estado", "Reportado_Por", "Diagnostico", "Solucion_o_Motivo_Rechazo"]
       ];
       lista.forEach(r => {
-        const autor = estado.perfiles.find(p => p.id === r.usuario_id);
+        const autor = estado.perfiles.find(p => String(p.id) === String(r.usuario_id));
         filas.push([
           r.numero || "",
           fmtFecha(r.creado_en),
@@ -2167,7 +2105,7 @@
       });
 
       const filasHTML = lista.map(r => {
-        const autor = estado.perfiles.find(p => p.id === r.usuario_id);
+        const autor = estado.perfiles.find(p => String(p.id) === String(r.usuario_id));
         return `
           <tr>
             <td><strong>${esc(r.numero || "S/N")}</strong></td>
