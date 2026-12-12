@@ -506,29 +506,21 @@
         <div class="grid-2">
           <div>
             <label for="repBloque">Bloque *</label>
-            <select id="repBloque" onchange="verificarDuplicado()">
+            <select id="repBloque" onchange="alCambiarBloque()">
               <option value="">Selecciona un bloque...</option>
-              <option value="Bloque A">Bloque A</option>
-              <option value="Bloque B">Bloque B</option>
-              <option value="Bloque C">Bloque C</option>
-              <option value="Bloque D">Bloque D</option>
-              <option value="Edificio Administrativo / Biblioteca">Edificio Administrativo / Biblioteca</option>
-              <option value="Talleres Especializados">Talleres Especializados</option>
-              <option value="Otro bloque">Otro bloque</option>
+              <option value="Bloque Villa del Rosario (VR)">Bloque Villa del Rosario (VR)</option>
+              <option value="Bloque Toledo (TL)">Bloque Toledo (TL)</option>
+              <option value="Bloque Zulia (ZL)">Bloque Zulia (ZL)</option>
+              <option value="Bloque Gramalote (GM)">Bloque Gramalote (GM)</option>
+              <option value="Bloque Nuevo (BN)">Bloque Nuevo (BN)</option>
+              <option value="Bloque Patios (PT)">Bloque Patios (PT)</option>
             </select>
           </div>
           <div>
             <label for="repSalon">Salón, aula o laboratorio *</label>
-            <input id="repSalon" list="listaSalones" placeholder="Selecciona o escribe el salón..." oninput="verificarDuplicado()">
-            <datalist id="listaSalones">
-              <option value="Laboratorio de Cómputo 1">
-              <option value="Laboratorio de Cómputo 2">
-              <option value="Laboratorio de Cómputo 3">
-              <option value="Laboratorio de Redes y Telecomunicaciones">
-              <option value="Laboratorio de Electrónica y Física">
-              <option value="Taller Especializado">
-              <option value="Sala de Audiovisuales">
-            </datalist>
+            <select id="repSalon" onchange="verificarDuplicado()" disabled>
+              <option value="">Primero selecciona un bloque...</option>
+            </select>
           </div>
         </div>
 
@@ -584,7 +576,7 @@
         <div class="grid-2" style="margin-bottom:14px;">
           <div>
             <label for="buzonBusqueda" style="margin-top:0;">Buscar por código, salón o equipo</label>
-            <input id="buzonBusqueda" type="text" placeholder="Ej. RD-0001, Cómputo 1, PC-14..." oninput="renderBuzon()">
+            <input id="buzonBusqueda" type="text" placeholder="Ej. RD-0001, GM 208-1, PC-14..." oninput="renderBuzon()">
           </div>
           <div>
             <label for="buzonFiltroTipo" style="margin-top:0;">Filtrar por tipo de daño</label>
@@ -686,18 +678,17 @@
             <label for="filBloque">Filtrar por bloque</label>
             <select id="filBloque" onchange="renderHistorial()">
               <option value="">Todos los bloques</option>
-              <option value="Bloque A">Bloque A</option>
-              <option value="Bloque B">Bloque B</option>
-              <option value="Bloque C">Bloque C</option>
-              <option value="Bloque D">Bloque D</option>
-              <option value="Edificio Administrativo / Biblioteca">Edificio Administrativo / Biblioteca</option>
-              <option value="Talleres Especializados">Talleres Especializados</option>
-              <option value="Otro bloque">Otro bloque</option>
+              <option value="Bloque Villa del Rosario (VR)">Bloque Villa del Rosario (VR)</option>
+              <option value="Bloque Toledo (TL)">Bloque Toledo (TL)</option>
+              <option value="Bloque Zulia (ZL)">Bloque Zulia (ZL)</option>
+              <option value="Bloque Gramalote (GM)">Bloque Gramalote (GM)</option>
+              <option value="Bloque Nuevo (BN)">Bloque Nuevo (BN)</option>
+              <option value="Bloque Patios (PT)">Bloque Patios (PT)</option>
             </select>
           </div>
           <div>
             <label for="filSalon">Salón, laboratorio o equipo</label>
-            <input id="filSalon" type="text" placeholder="Ej. Cómputo 1 o PC-14" oninput="renderHistorial()">
+            <input id="filSalon" type="text" placeholder="Ej. GM 208-1, PT 102 o PC-14" oninput="renderHistorial()">
           </div>
           <div>
             <label for="filArea">Dependencia / Área</label>
@@ -779,6 +770,108 @@
       "Recursos Físicos"
     ];
 
+    const SALONES_POR_BLOQUE = {
+      "Bloque Villa del Rosario (VR)": [
+        "VR_101 — Auditorio VR_101 (Auditorio)",
+        "VR105 — Salón regular (Aula de clase)",
+        "VR106 — Salón regular (Aula de clase)",
+        "VR107 — Salón regular (Aula de clase)",
+        "VR108 — Salón regular (Aula de clase)",
+        "VR109 — Salón regular (Aula de clase)",
+        "VR110 — Salón regular (Aula de clase)",
+        "VR111 — Salón regular (Aula de clase)",
+        "VR112 — Salón regular (Aula de clase)"
+      ],
+      "Bloque Toledo (TL)": [
+        "TL 101 — Litoteca (Aula especializada)",
+        "TL 101-1 — Laboratorio de Micro (Laboratorio)",
+        "TL 101-2 — Laboratorio de Macro (Laboratorio)",
+        "TL 102 — Laboratorio de Preparación de Muestras Geológicas (Laboratorio)",
+        "TL_104 — Coordinación Programa de Derecho (Oficina)",
+        "TL_105 — Coordinación de Programas (2) (Oficina)",
+        "TL_108 — Coordinación de Programas (6) (Oficina)",
+        "TL109 — Salón regular (Aula de clase)",
+        "TL110 — Salón regular (Aula de clase)",
+        "TL111 — Salón regular (Aula de clase)",
+        "TL112 — Salón regular (Aula de clase)",
+        "TL113 — Salón regular (Aula de clase)",
+        "TL114 — Salón regular (Aula de clase)",
+        "TL115 — Salón regular (Aula de clase)",
+        "TL118 — Salón regular (Aula de clase)",
+        "TL119 — Salón regular (Aula de clase)",
+        "TL120 — Salón regular (Aula de clase)",
+        "TL121 — Salón regular (Aula de clase)"
+      ],
+      "Bloque Zulia (ZL)": [
+        "ZL101 — Salón regular (Aula de clase)",
+        "ZL 102 — LABSAG (Laboratorio)",
+        "ZL_103 Y 104 — Auditorio 3 (Auditorio)",
+        "ZL105 — Salón regular (Aula de clase)",
+        "ZL107 — Salón regular (Aula de clase)",
+        "ZL108 — Salón regular (Aula de clase)",
+        "ZL201 — Salón regular (Aula de clase)",
+        "ZL202 — Salón regular (Aula de clase)",
+        "ZL203 — Salón regular (Aula de clase)",
+        "ZL204 — Salón regular (Aula de clase)",
+        "ZL205 — Salón regular (Aula de clase)",
+        "ZL206 — Salón regular (Aula de clase)",
+        "ZL207 — Salón regular (Aula de clase)",
+        "ZL208 — Salón regular (Aula de clase)",
+        "ZL209 — Salón regular (Aula de clase)"
+      ],
+      "Bloque Gramalote (GM)": [
+        "GM 101 — Laboratorio de Idiomas (Laboratorio)",
+        "GM 103 — Sala de Audiencias y Oralidad (Aula / Especializada)",
+        "GM 104-1 — Sala de Dibujo / Aula de Cómputo (Aula de cómputo)",
+        "GM 104-1-2 — CICOM 1-2 (Aula especializada)",
+        "GM 105 — Lab. de Mantenimiento e Instrumentación Industrial (Laboratorio)",
+        "GM 107 — Taller de Procesos Industriales y Manufactura (Laboratorio)",
+        "GM 108 — Sala de Dibujo (Aula especializada)",
+        "GM 201 — Sala de Dibujo (Aula especializada)",
+        "GM 202 — Sala de Dibujo (Aula especializada)",
+        "GM 203 — Sala de Dibujo (Aula especializada)",
+        "GM 204 — Sala de Dibujo (Aula especializada)",
+        "GM 205 B — Telecomunicaciones (Laboratorio)",
+        "GM 206 - A — Telecomunicaciones (Laboratorio)",
+        "GM 207 — Taller de Dibujo (Aula especializada)",
+        "GM 208-1 — Aula de Cómputo (Aula de cómputo)",
+        "GM 208-2 — Aula de Cómputo (Aula de cómputo)",
+        "GM 209-1 — Aula de Cómputo (Aula de cómputo)",
+        "GM 209-2 — Aula de Cómputo (Aula de cómputo)",
+        "GM210 — Salón regular (Aula de clase)"
+      ],
+      "Bloque Nuevo (BN)": [
+        "BN-201 — Salón regular (Aula de clase)",
+        "BN-202 — Salón regular (Aula de clase)",
+        "BN-203 — Salón regular (Aula de clase)",
+        "BN-204 — Salón regular (Aula de clase)",
+        "BN-205 — Salón regular (Aula de clase)",
+        "BN-208 — Salón regular (Aula de clase)",
+        "BN-209 — Salón regular (Aula de clase)",
+        "BN-210 — Salón regular (Aula de clase)",
+        "BN-301 — Salón regular (Aula de clase)",
+        "BN-302 — Salón regular (Aula de clase)",
+        "BN-303 — Salón regular (Aula de clase)",
+        "BN-304 — Salón regular (Aula de clase)",
+        "BN-305 — Salón regular (Aula de clase)",
+        "BN-308 — Salón regular (Aula de clase)",
+        "BN-309 — Salón regular (Aula de clase)",
+        "BN-310 — Salón regular (Aula de clase)"
+      ],
+      "Bloque Patios (PT)": [
+        "PT 102 — Laboratorio Física Mecánica (Laboratorio)",
+        "PT 105 — Lab. de Ondas / Cuarto Oscuro (Laboratorio)",
+        "PT 106 — Laboratorio Microbiología General y Biología (Laboratorio)",
+        "PT 108 — Centro de Preparación de Medios (Laboratorio)",
+        "PT 109 — Taller Diseño Industrial (Laboratorio)",
+        "PT 201 — Eléctrica (Laboratorio)",
+        "PT 204 — Mecatrónica (Laboratorio)",
+        "PT 205 — Laboratorio Alimentos (Laboratorio)",
+        "PT 207 — Reactivos, Preparación de Muestras y Pesaje (Laboratorio)",
+        "PT 208 — Química General (Laboratorio)"
+      ]
+    };
+
     const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
     const $ = id => document.getElementById(id);
 
@@ -820,6 +913,24 @@
       if (!err) return "Error desconocido.";
       if (typeof err === "string") return err;
       return err.message || err.error_description || JSON.stringify(err);
+    }
+
+    /* ---------- SELECTOR DINÁMICO BLOQUE -> SALÓN ---------- */
+
+    function alCambiarBloque() {
+      const bloque = $("repBloque").value;
+      const selSalon = $("repSalon");
+      const salones = SALONES_POR_BLOQUE[bloque] || [];
+
+      if (!bloque || !salones.length) {
+        selSalon.innerHTML = `<option value="">Primero selecciona un bloque...</option>`;
+        selSalon.disabled = true;
+      } else {
+        selSalon.innerHTML = `<option value="">Selecciona el salón, aula o laboratorio...</option>` +
+          salones.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+        selSalon.disabled = false;
+      }
+      verificarDuplicado();
     }
 
     /* ---------- AUTENTICACIÓN ---------- */
@@ -1202,7 +1313,7 @@
         }
 
         $("repBloque").value = "";
-        $("repSalon").value = "";
+        alCambiarBloque();
         $("repEquipo").value = "";
         $("repTipo").value = "";
         $("repTitulo").value = "";
