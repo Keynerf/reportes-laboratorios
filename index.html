@@ -764,15 +764,6 @@
 
         <div id="listaHistorial"></div>
       </div>
-
-      <!-- VISTA 6: NOTIFICACIONES -->
-      <div id="viewNotificaciones" class="card hidden">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
-          <h2 style="margin:0;">Notificaciones</h2>
-          <button type="button" class="btn-secondary btn-sm" onclick="marcarTodasLeidas()">Marcar todas como leídas</button>
-        </div>
-        <div id="listaNotificaciones"></div>
-      </div>
     </section>
   </main>
 
@@ -916,7 +907,6 @@
       reportes: [],
       historial: [],
       mensajes: [],
-      notificaciones: [],
       perfiles: [],
       codigos: []
     };
@@ -1095,11 +1085,10 @@
     /* ---------- CARGA DE DATOS Y NAVEGACIÓN ---------- */
 
     async function cargarDatos() {
-      const [rep, hist, msgs, notif, perf, cod] = await Promise.all([
+      const [rep, hist, msgs, perf, cod] = await Promise.all([
         sb.from("reportes").select("*").order("creado_en", { ascending: false }),
         sb.from("historial").select("*").order("creado_en", { ascending: true }),
         sb.from("mensajes").select("*").order("creado_en", { ascending: true }),
-        sb.from("notificaciones").select("*").eq("usuario_id", usuario.id).order("creado_en", { ascending: false }),
         sb.from("perfiles").select("id, nombre, correo, rol, area, activo").order("nombre", { ascending: true }),
         usuario.rol === "superadmin"
           ? sb.from("codigos_invitacion").select("*").order("creado_en", { ascending: false })
@@ -1110,7 +1099,6 @@
       estado.reportes = rep.data || [];
       estado.historial = hist.data || [];
       estado.mensajes = msgs.data || [];
-      estado.notificaciones = notif.data || [];
       estado.perfiles = perf.data || [];
       estado.codigos = cod.data || [];
     }
@@ -1150,8 +1138,6 @@
     }
 
     function renderNavegacion() {
-      const noLeidas = estado.notificaciones.filter(n => !n.leida).length;
-      const badgeNotif = noLeidas > 0 ? ` (${noLeidas})` : "";
       const tabs = [];
 
       if (usuario.rol === "reportero") {
@@ -1172,7 +1158,6 @@
       if (["administrativo", "coordinador_area", "tecnico", "superadmin"].includes(usuario.rol)) {
         tabs.push({ id: "historial", label: "Historial e informes" });
       }
-      tabs.push({ id: "notificaciones", label: "Notificaciones" + badgeNotif });
 
       $("navTabs").innerHTML = tabs.map(t =>
         `<button type="button" class="nav-tab ${vistaActiva === t.id ? "active" : ""}" onclick="cambiarVista('${t.id}')">${esc(t.label)}</button>`
@@ -1186,7 +1171,7 @@
     }
 
     function renderVistaActiva() {
-      ["viewReportar", "viewMisReportes", "viewBuzon", "viewAdmin", "viewHistorial", "viewNotificaciones"]
+      ["viewReportar", "viewMisReportes", "viewBuzon", "viewAdmin", "viewHistorial"]
         .forEach(v => $(v).classList.add("hidden"));
 
       if (vistaActiva === "reportar") {
@@ -1203,9 +1188,6 @@
       } else if (vistaActiva === "historial") {
         $("viewHistorial").classList.remove("hidden");
         renderHistorial();
-      } else if (vistaActiva === "notificaciones") {
-        $("viewNotificaciones").classList.remove("hidden");
-        renderNotificaciones();
       }
     }
 
@@ -1365,18 +1347,6 @@
 
         await registrarHistorial(data.id, `Reporte creado (Clasificación: ${prioridad})`, `Reportado por ${usuario.nombre} en ${bloque} - ${salon}.`);
 
-        const admins = estado.perfiles.filter(
-          p => (p.rol === "administrativo" || p.rol === "superadmin") && p.activo !== false && p.id !== usuario.id
-        );
-        if (admins.length) {
-          await enviarNotificacionesSeguro(admins.map(a => ({
-            usuario_id: a.id,
-            reporte_id: data.id,
-            titulo: `${prioridad === "Alto" ? "[ALTO] " : ""}Nuevo reporte ${data.numero || ""}`,
-            mensaje: `${usuario.nombre} reportó daño de ${tipo} (Clasificación: ${prioridad}) en ${bloque} (${salon}).`
-          })));
-        }
-
         $("repBloque").value = "";
         alCambiarBloque();
         $("repEquipo").value = "";
@@ -1396,25 +1366,6 @@
         msg("repMsg", textoError(err), true);
       } finally {
         $("btnEnviarReporte").disabled = false;
-      }
-    }
-
-    async function enviarNotificacionesSeguro(lista) {
-      if (!lista || !lista.length) return;
-      const unicos = [];
-      const vistos = new Set();
-      lista.forEach(item => {
-        if (!item.usuario_id) return;
-        const clave = `${item.usuario_id}_${item.titulo}_${item.mensaje}`;
-        if (!vistos.has(clave)) {
-          vistos.add(clave);
-          unicos.push(item);
-        }
-      });
-      if (!unicos.length) return;
-      const { error } = await sb.from("notificaciones").insert(unicos);
-      if (error) {
-        console.error("Error al insertar notificaciones (revisa políticas RLS en Supabase):", error);
       }
     }
 
@@ -1494,16 +1445,6 @@
           texto
         });
         if (error) throw error;
-
-        const rep = estado.reportes.find(r => String(r.id) === String(id));
-        if (rep && rep.usuario_id && rep.usuario_id !== usuario.id) {
-          await enviarNotificacionesSeguro([{
-            usuario_id: rep.usuario_id,
-            reporte_id: id,
-            titulo: `Nuevo mensaje en reporte ${rep.numero || ""}`,
-            mensaje: `${usuario.nombre}: ${texto.slice(0, 120)}`
-          }]);
-        }
 
         await refrescarTodo();
       } catch (err) {
@@ -1714,15 +1655,6 @@
           texto: `Cambio de clasificación (${prioActual} → ${nuevaPrio}). Motivo: ${motivo}`
         });
 
-        if (rep.usuario_id) {
-          await enviarNotificacionesSeguro([{
-            usuario_id: rep.usuario_id,
-            reporte_id: id,
-            titulo: `Clasificación actualizada en ${rep.numero || ""}`,
-            mensaje: `Administración cambió la clasificación de ${prioActual} a ${nuevaPrio}. Motivo: ${motivo}`
-          }]);
-        }
-
         await refrescarTodo();
       } catch (err) {
         alert(textoError(err));
@@ -1779,31 +1711,6 @@
           });
         }
 
-        const encargadosArea = estado.perfiles.filter(p =>
-          p.rol === "coordinador_area" && p.area === area && p.activo !== false
-        );
-
-        const notifs = [];
-        if (rep && rep.usuario_id) {
-          notifs.push({
-            usuario_id: rep.usuario_id,
-            reporte_id: id,
-            titulo: `Reporte ${rep.numero || ""} en revisión`,
-            mensaje: nuevaPrio !== prioActual
-              ? `Tu reporte fue enviado a ${area} y su clasificación cambió a ${nuevaPrio} (${motivoPrio}).`
-              : `Tu reporte fue clasificado y enviado a ${area}.`
-          });
-        }
-        encargadosArea.forEach(enc => {
-          notifs.push({
-            usuario_id: enc.id,
-            reporte_id: id,
-            titulo: `${nuevaPrio === "Alto" ? "[ALTO] " : ""}Nuevo reporte asignado a ${area} (${rep ? rep.numero : ""})`,
-            mensaje: `Administración derivó un reporte (${nuevaPrio}) de ${rep ? rep.tipo_dano : "daño"} en ${rep ? rep.salon : "laboratorio"}.`
-          });
-        });
-        if (notifs.length) await enviarNotificacionesSeguro(notifs);
-
         await refrescarTodo();
       } catch (err) {
         alert(textoError(err));
@@ -1848,31 +1755,6 @@
           });
         }
 
-        const rep = estado.reportes.find(r => String(r.id) === String(id));
-        const notifs = [];
-        if (rep && rep.usuario_id) {
-          notifs.push({
-            usuario_id: rep.usuario_id,
-            reporte_id: id,
-            titulo: `Técnico asignado (${rep.numero || ""})`,
-            mensaje: `${usuario.area} asignó tu reporte a ${nombreTec}.`
-          });
-        }
-        const tecnicosDestino = tecnicoId
-          ? estado.perfiles.filter(p => String(p.id) === String(tecnicoId))
-          : estado.perfiles.filter(p => p.rol === "tecnico" && p.activo !== false);
-
-        tecnicosDestino.forEach(t => {
-          notifs.push({
-            usuario_id: t.id,
-            reporte_id: id,
-            titulo: `Orden de reparación ${rep ? rep.numero : ""}`,
-            mensaje: `${usuario.area} te asignó un reporte en ${rep ? rep.salon : "laboratorio"}.`
-          });
-        });
-
-        if (notifs.length) await enviarNotificacionesSeguro(notifs);
-
         await refrescarTodo();
       } catch (err) {
         alert(textoError(err));
@@ -1898,16 +1780,6 @@
         if (error) throw error;
 
         await registrarHistorial(id, "Reporte rechazado", `Rechazado por ${usuario.nombre} (${usuario.area}): ${motivo}`);
-
-        const rep = estado.reportes.find(r => String(r.id) === String(id));
-        if (rep && rep.usuario_id) {
-          await enviarNotificacionesSeguro([{
-            usuario_id: rep.usuario_id,
-            reporte_id: id,
-            titulo: `Reporte ${rep.numero || ""} rechazado`,
-            mensaje: `Tu reporte fue rechazado por ${usuario.area}. Motivo: ${motivo}`
-          }]);
-        }
 
         await refrescarTodo();
       } catch (err) {
@@ -1951,18 +1823,6 @@
             adjunto_url: adj ? adj.url : null,
             adjunto_nombre: adj ? adj.nombre : null
           });
-        }
-
-        const rep = estado.reportes.find(r => String(r.id) === String(id));
-        if (rep && rep.usuario_id) {
-          await enviarNotificacionesSeguro([{
-            usuario_id: rep.usuario_id,
-            reporte_id: id,
-            titulo: `Reporte ${rep.numero || ""}: ${ESTADOS[nuevoEstado]}`,
-            mensaje: nuevoEstado === "solucionado"
-              ? `Tu reporte fue solucionado: ${sol}`
-              : `El técnico inició la reparación de tu reporte.`
-          }]);
         }
 
         await refrescarTodo();
@@ -2506,31 +2366,6 @@
 </body>
 </html>`);
       win.document.close();
-    }
-
-    /* ---------- VISTA 6: NOTIFICACIONES ---------- */
-
-    function renderNotificaciones() {
-      if (!estado.notificaciones.length) {
-        $("listaNotificaciones").innerHTML = `<p class="meta">No tienes notificaciones todavía.</p>`;
-        return;
-      }
-      $("listaNotificaciones").innerHTML = estado.notificaciones.map(n => `
-        <div class="report-item ${n.leida ? "" : "unread"}">
-          <div class="report-top">
-            <strong>${esc(n.titulo)}</strong>
-            <small class="meta">${fmtFecha(n.creado_en)}</small>
-          </div>
-          <p style="margin:4px 0 0;">${esc(n.mensaje)}</p>
-        </div>
-      `).join("");
-    }
-
-    async function marcarTodasLeidas() {
-      const ids = estado.notificaciones.filter(n => !n.leida).map(n => n.id);
-      if (!ids.length) return;
-      await sb.from("notificaciones").update({ leida: true }).in("id", ids);
-      await refrescarTodo();
     }
 
     /* ---------- INICIO AUTOMÁTICO SI HAY SESIÓN ---------- */
