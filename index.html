@@ -263,9 +263,6 @@
     .st-en_reparacion { background: rgba(124, 58, 237, 0.18); color: var(--purple); }
     .st-solucionado { background: rgba(22, 163, 74, 0.18); color: var(--ok); }
     .st-rechazado { background: rgba(220, 38, 38, 0.18); color: var(--danger); }
-    .prio-bajo { background: rgba(100, 116, 139, 0.16); color: var(--muted); }
-    .prio-medio { background: rgba(217, 119, 6, 0.16); color: var(--warn); }
-    .prio-alto { background: rgba(220, 38, 38, 0.18); color: var(--danger); }
     .area-badge {
       background: rgba(14, 165, 233, 0.15);
       color: #0284c7;
@@ -527,9 +524,9 @@
           </div>
         </div>
 
-        <div class="grid-3">
+        <div class="grid-2">
           <div>
-            <label for="repEquipo" id="lblRepEquipo">Equipo afectado (opcional)</label>
+            <label for="repEquipo">Equipo afectado (opcional)</label>
             <input id="repEquipo" type="text" placeholder="Ej. PC-14, VideoBeam, Aire 2">
           </div>
           <div>
@@ -546,27 +543,15 @@
               <option value="Otro">Otro</option>
             </select>
           </div>
-          <div>
-            <label for="repPrioridad">Clasificación / Prioridad *</label>
-            <select id="repPrioridad" onchange="alCambiarPrioridad()">
-              <option value="Bajo">Bajo (falla menor, no impide clase)</option>
-              <option value="Medio" selected>Medio (afecta actividad o equipo)</option>
-              <option value="Alto">Alto (urgente / riesgo o bloqueo total)</option>
-            </select>
-          </div>
         </div>
 
-        <div id="avisoPrioridadAlto" class="alert-box hidden">
-          ⚠ <strong>Clasificación Alto (Urgente):</strong> Todos los campos del formulario (equipo afectado, título breve, descripción detallada y evidencia en foto/video) son obligatorios para evitar reportes falsos o exagerados.
-        </div>
-
-        <label for="repTitulo" id="lblRepTitulo">Título breve (opcional)</label>
+        <label for="repTitulo">Título breve (opcional)</label>
         <input id="repTitulo" type="text" placeholder="Ej. Monitor sin señal o teclado dañado">
 
         <label for="repDesc">Descripción detallada *</label>
         <textarea id="repDesc" placeholder="Describe qué ocurre con el equipo o espacio..."></textarea>
 
-        <label for="repArchivo" id="lblRepArchivo">Evidencia: foto o video (JPG, PNG o MP4, máximo 10 MB)</label>
+        <label for="repArchivo">Evidencia: foto o video (JPG, PNG o MP4, máximo 10 MB)</label>
         <input id="repArchivo" type="file" accept="image/jpeg,image/png,video/mp4" onchange="previsualizarArchivo()">
         <div id="previewBox" class="hidden" style="margin-top:8px;"></div>
 
@@ -588,19 +573,10 @@
       <div id="viewBuzon" class="card hidden">
         <h2 id="tituloBuzon">Buzón de reportes</h2>
         <div id="subTabsBuzon" class="sub-tabs"></div>
-        <div class="grid-3" style="margin-bottom:14px;">
+        <div class="grid-2" style="margin-bottom:14px;">
           <div>
             <label for="buzonBusqueda" style="margin-top:0;">Buscar por código, salón o equipo</label>
             <input id="buzonBusqueda" type="text" placeholder="Ej. RD-0001, GM 208-1, PC-14..." oninput="renderBuzon()">
-          </div>
-          <div>
-            <label for="buzonFiltroPrio" style="margin-top:0;">Filtrar por clasificación</label>
-            <select id="buzonFiltroPrio" onchange="renderBuzon()">
-              <option value="">Todas las clasificaciones</option>
-              <option value="Alto">Alto (Urgente)</option>
-              <option value="Medio">Medio</option>
-              <option value="Bajo">Bajo</option>
-            </select>
           </div>
           <div>
             <label for="buzonFiltroTipo" style="margin-top:0;">Filtrar por tipo de daño</label>
@@ -725,16 +701,7 @@
           </div>
         </div>
 
-        <div class="grid-3" style="margin-bottom:14px;">
-          <div>
-            <label for="filPrio" style="margin-top:0;">Filtrar por clasificación</label>
-            <select id="filPrio" onchange="renderHistorial()">
-              <option value="">Todas las clasificaciones</option>
-              <option value="Alto">Alto (Urgente)</option>
-              <option value="Medio">Medio</option>
-              <option value="Bajo">Bajo</option>
-            </select>
-          </div>
+        <div class="grid-2" style="margin-bottom:14px;">
           <div>
             <label for="filEstado" style="margin-top:0;">Filtrar por estado</label>
             <select id="filEstado" onchange="renderHistorial()">
@@ -964,30 +931,6 @@
         selSalon.disabled = false;
       }
       verificarDuplicado();
-    }
-
-    function alCambiarPrioridad() {
-      const esAlto = $("repPrioridad").value === "Alto";
-      $("avisoPrioridadAlto").classList.toggle("hidden", !esAlto);
-      $("lblRepEquipo").textContent = esAlto ? "Equipo afectado *" : "Equipo afectado (opcional)";
-      $("lblRepTitulo").textContent = esAlto ? "Título breve *" : "Título breve (opcional)";
-      $("lblRepArchivo").textContent = esAlto
-        ? "Evidencia: foto o video * (Obligatorio en clasificación Alto, máx. 10 MB)"
-        : "Evidencia: foto o video (JPG, PNG o MP4, máximo 10 MB)";
-    }
-
-    function pesoPrioridad(p) {
-      if (p === "Alto") return 3;
-      if (p === "Medio") return 2;
-      return 1;
-    }
-
-    function ordenarPorPrioridad(lista) {
-      return [...lista].sort((a, b) => {
-        const diff = pesoPrioridad(b.prioridad || "Medio") - pesoPrioridad(a.prioridad || "Medio");
-        if (diff !== 0) return diff;
-        return new Date(b.creado_en) - new Date(a.creado_en);
-      });
     }
 
     /* ---------- AUTENTICACIÓN ---------- */
@@ -1316,17 +1259,12 @@
       const salon = $("repSalon").value.trim();
       const equipo = $("repEquipo").value.trim();
       const tipo = $("repTipo").value;
-      const prioridad = $("repPrioridad").value || "Medio";
       const titulo = $("repTitulo").value.trim();
       const descripcion = $("repDesc").value.trim();
       const archivo = $("repArchivo").files[0];
 
       if (!bloque || !salon || !tipo || !descripcion) {
         return msg("repMsg", "Completa todos los campos obligatorios marcados con *.", true);
-      }
-
-      if (prioridad === "Alto" && (!equipo || !titulo || !archivo)) {
-        return msg("repMsg", "En clasificación Alto debes llenar todos los campos (equipo afectado, título breve, descripción y evidencia en foto/video).", true);
       }
 
       const dups = buscarDuplicados(bloque, salon, tipo);
@@ -1350,7 +1288,6 @@
             salon,
             equipo: equipo || null,
             tipo_dano: tipo,
-            prioridad,
             titulo: titulo || `${tipo} en ${salon}`,
             descripcion,
             evidencia_url: media ? media.url : null,
@@ -1363,15 +1300,15 @@
 
         if (error) throw error;
 
-        await registrarHistorial(data.id, `Reporte creado (Clasificación: ${prioridad})`, `Reportado por ${usuario.nombre} en ${bloque} - ${salon}.`);
+        await registrarHistorial(data.id, "Reporte creado", `Reportado por ${usuario.nombre} en ${bloque} - ${salon}.`);
 
         const admins = estado.perfiles.filter(p => p.rol === "administrativo" && p.activo !== false);
         if (admins.length) {
           await sb.from("notificaciones").insert(admins.map(a => ({
             usuario_id: a.id,
             reporte_id: data.id,
-            titulo: `${prioridad === "Alto" ? "[ALTO] " : ""}Nuevo reporte ${data.numero || ""}`,
-            mensaje: `${usuario.nombre} reportó daño de ${tipo} (Clasificación: ${prioridad}) en ${bloque} (${salon}).`
+            titulo: `Nuevo reporte ${data.numero || ""}`,
+            mensaje: `${usuario.nombre} reportó daño de ${tipo} en ${bloque} (${salon}).`
           })));
         }
 
@@ -1379,8 +1316,6 @@
         alCambiarBloque();
         $("repEquipo").value = "";
         $("repTipo").value = "";
-        $("repPrioridad").value = "Medio";
-        alCambiarPrioridad();
         $("repTitulo").value = "";
         $("repDesc").value = "";
         $("repArchivo").value = "";
@@ -1503,7 +1438,6 @@
         `Ubicación: ${r.bloque} - ${r.salon}`,
         `Equipo afectado: ${r.equipo || "No especificado"}`,
         `Tipo de daño: ${r.tipo_dano}`,
-        `Clasificación / Prioridad: ${r.prioridad || "Medio"}`,
         `Dependencia responsable: ${r.area || "Pendiente de clasificación administrativa"}`,
         `Reportado por: ${autor ? `${autor.nombre} (${autor.correo})` : "Usuario"}`,
         tecnico ? `Técnico asignado: ${tecnico.nombre}` : null,
@@ -1621,7 +1555,6 @@
 
       const q = ($("buzonBusqueda") ? $("buzonBusqueda").value : "").trim().toLowerCase();
       const tipoSel = $("buzonFiltroTipo") ? $("buzonFiltroTipo").value : "";
-      const prioSel = $("buzonFiltroPrio") ? $("buzonFiltroPrio").value : "";
       if (q) {
         lista = lista.filter(r =>
           (r.numero || "").toLowerCase().includes(q) ||
@@ -1634,11 +1567,6 @@
       if (tipoSel) {
         lista = lista.filter(r => r.tipo_dano === tipoSel);
       }
-      if (prioSel) {
-        lista = lista.filter(r => (r.prioridad || "Medio") === prioSel);
-      }
-
-      lista = ordenarPorPrioridad(lista);
 
       if (!lista.length) {
         $("listaBuzon").innerHTML = `<p class="meta">No hay reportes en esta bandeja.</p>`;
@@ -1655,72 +1583,12 @@
 
     /* ---------- ACCIONES SOBRE REPORTES ---------- */
 
-    async function cambiarPrioridadAdmin(id) {
-      const rep = estado.reportes.find(r => String(r.id) === String(id));
-      if (!rep) return;
-      const prioActual = rep.prioridad || "Medio";
-      const nuevaPrio = $(`selPrioMod_${id}`).value;
-      const motivo = $(`motivoPrioMod_${id}`).value.trim();
-
-      if (nuevaPrio === prioActual) {
-        return alert("Selecciona una clasificación diferente a la actual para modificarla.");
-      }
-      if (!motivo) {
-        return alert("Es obligatorio escribir el motivo por el cual modificas la clasificación.");
-      }
-
-      try {
-        const { error } = await sb
-          .from("reportes")
-          .update({
-            prioridad: nuevaPrio,
-            actualizado_en: new Date().toISOString()
-          })
-          .eq("id", id);
-        if (error) throw error;
-
-        await registrarHistorial(
-          id,
-          `Clasificación cambiada: ${prioActual} → ${nuevaPrio}`,
-          `Modificado por ${usuario.nombre}: ${motivo}`
-        );
-
-        await sb.from("mensajes").insert({
-          reporte_id: id,
-          autor_id: usuario.id,
-          autor_nombre: usuario.nombre,
-          autor_rol: ROLES[usuario.rol],
-          texto: `Cambio de clasificación (${prioActual} → ${nuevaPrio}). Motivo: ${motivo}`
-        });
-
-        if (rep.usuario_id) {
-          await sb.from("notificaciones").insert({
-            usuario_id: rep.usuario_id,
-            reporte_id: id,
-            titulo: `Clasificación actualizada en ${rep.numero || ""}`,
-            mensaje: `Administración cambió la clasificación de ${prioActual} a ${nuevaPrio}. Motivo: ${motivo}`
-          });
-        }
-
-        await refrescarTodo();
-      } catch (err) {
-        alert(textoError(err));
-      }
-    }
-
     async function derivarAlArea(id) {
-      const rep = estado.reportes.find(r => String(r.id) === String(id));
-      const prioActual = rep ? (rep.prioridad || "Medio") : "Medio";
       const area = $(`selArea_${id}`).value;
-      const nuevaPrio = $(`selPrioAdm_${id}`).value;
-      const motivoPrio = $(`motivoPrioAdm_${id}`).value.trim();
       const nota = $(`notaAdm_${id}`).value.trim();
       const file = $(`fileAdm_${id}`).files[0];
 
       if (!area) return alert("Selecciona el área responsable antes de derivar.");
-      if (nuevaPrio !== prioActual && !motivoPrio) {
-        return alert("Cambiaste la clasificación del reporte: es obligatorio escribir el motivo de ese cambio.");
-      }
 
       try {
         const adj = await subirArchivo(file, 2);
@@ -1728,66 +1596,13 @@
           .from("reportes")
           .update({
             area,
-            prioridad: nuevaPrio,
             estado: "en_revision",
             actualizado_en: new Date().toISOString()
           })
           .eq("id", id);
         if (error) throw error;
 
-        const detalleHist = nuevaPrio !== prioActual
-          ? `Clasificación ajustada de ${prioActual} a ${nuevaPrio} (Motivo: ${motivoPrio}). ${nota || `Enviado a ${area}.`}`
-          : (nota || `Clasificado por ${usuario.nombre} (Prioridad: ${nuevaPrio}) y enviado al Encargado de ${area}.`);
-
-        await registrarHistorial(id, `Derivado a ${area} (${nuevaPrio})`, detalleHist);
-
-        const textoNota = [
-          nuevaPrio !== prioActual ? `Clasificación cambiada de ${prioActual} a ${nuevaPrio}. Motivo: ${motivoPrio}.` : null,
-          nota || null
-        ].filter(Boolean).join(" ");
-
-        if (textoNota || adj) {
-          await sb.from("mensajes").insert({
-            reporte_id: id,
-            autor_id: usuario.id,
-            autor_nombre: usuario.nombre,
-            autor_rol: ROLES[usuario.rol],
-            texto: textoNota || `Reporte derivado a ${area}.`,
-            adjunto_url: adj ? adj.url : null,
-            adjunto_nombre: adj ? adj.nombre : null
-          });
-        }
-
-        const encargadosArea = estado.perfiles.filter(p =>
-          p.rol === "coordinador_area" && p.area === area && p.activo !== false
-        );
-
-        const notifs = [];
-        if (rep && rep.usuario_id) {
-          notifs.push({
-            usuario_id: rep.usuario_id,
-            reporte_id: id,
-            titulo: `Reporte ${rep.numero || ""} en revisión`,
-            mensaje: nuevaPrio !== prioActual
-              ? `Tu reporte fue enviado a ${area} y su clasificación cambió a ${nuevaPrio} (${motivoPrio}).`
-              : `Tu reporte fue clasificado y enviado a ${area}.`
-          });
-        }
-        encargadosArea.forEach(enc => {
-          notifs.push({
-            usuario_id: enc.id,
-            reporte_id: id,
-            titulo: `${nuevaPrio === "Alto" ? "[ALTO] " : ""}Nuevo reporte asignado a ${area} (${rep ? rep.numero : ""})`,
-            mensaje: `Administración derivó un reporte (${nuevaPrio}) de ${rep ? rep.tipo_dano : "daño"} en ${rep ? rep.salon : "laboratorio"}.`
-          });
-        });
-        if (notifs.length) await sb.from("notificaciones").insert(notifs);
-
-        await refrescarTodo();
-      } catch (err) {
-        alert(textoError(err));
-      }
-    }
+        await registrarHistorial(id, `Derivado a ${area}`, nota || `Clasificado por ${usuario.nombre} y enviado al Encargado de ${area}.`);
 
         if (nota || adj) {
           await sb.from("mensajes").insert({
@@ -2020,55 +1835,23 @@
         `;
       }
 
-      const prioActual = r.prioridad || "Medio";
       if (enBuzon && (usuario.rol === "administrativo" || usuario.rol === "superadmin") && r.estado === "reportado") {
         bloquesAccion += `
           <div class="action-panel">
             <strong>Clasificar y derivar al Encargado de Área</strong>
-            <div class="grid-2">
-              <div>
-                <label>Área responsable *</label>
-                <select id="selArea_${r.id}">
-                  <option value="">Selecciona dependencia...</option>
-                  ${AREAS.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join("")}
-                </select>
-              </div>
-              <div>
-                <label>Clasificación (Reportada: ${esc(prioActual)})</label>
-                <select id="selPrioAdm_${r.id}">
-                  <option value="Bajo" ${prioActual === "Bajo" ? "selected" : ""}>Bajo</option>
-                  <option value="Medio" ${prioActual === "Medio" ? "selected" : ""}>Medio</option>
-                  <option value="Alto" ${prioActual === "Alto" ? "selected" : ""}>Alto (Urgente)</option>
-                </select>
-              </div>
-            </div>
-            <label>Motivo si modificas la clasificación (obligatorio si cambias ${esc(prioActual)})</label>
-            <input id="motivoPrioAdm_${r.id}" type="text" placeholder="Ej. Se baja a Bajo porque hay otros equipos disponibles en el salón...">
+            <label>Área responsable *</label>
+            <select id="selArea_${r.id}">
+              <option value="">Selecciona dependencia...</option>
+              ${AREAS.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join("")}
+            </select>
             <label>Nota u observación para el área (opcional)</label>
-            <textarea id="notaAdm_${r.id}" placeholder="Indica detalles de recepción..."></textarea>
+            <textarea id="notaAdm_${r.id}" placeholder="Indica prioridad o detalles de recepción..."></textarea>
             <label>Adjuntar archivo opcional (máx. 2 MB)</label>
             <input id="fileAdm_${r.id}" type="file" accept="image/jpeg,image/png,application/pdf">
             <div class="btn-row">
               <button type="button" class="btn-primary btn-sm" onclick="derivarAlArea('${r.id}')">Enviar al Encargado de Área</button>
             </div>
           </div>
-        `;
-      } else if (enBuzon && (usuario.rol === "administrativo" || usuario.rol === "superadmin") && ["en_revision", "en_reparacion"].includes(r.estado)) {
-        bloquesAccion += `
-          <details class="action-panel">
-            <summary style="cursor:pointer; font-weight:600; font-size:0.88rem;">⚖ Modificar clasificación del reporte (Actual: ${esc(prioActual)})</summary>
-            <label>Nueva clasificación</label>
-            <select id="selPrioMod_${r.id}">
-              <option value="Bajo" ${prioActual === "Bajo" ? "selected" : ""}>Bajo</option>
-              <option value="Medio" ${prioActual === "Medio" ? "selected" : ""}>Medio</option>
-              <option value="Alto" ${prioActual === "Alto" ? "selected" : ""}>Alto (Urgente)</option>
-            </select>
-            <label>Motivo del cambio (obligatorio) *</label>
-            <textarea id="motivoPrioMod_${r.id}" placeholder="Explica por qué se modifica la clasificación de este reporte..."></textarea>
-            <div class="btn-row">
-              <button type="button" class="btn-primary btn-sm" onclick="cambiarPrioridadAdmin('${r.id}')">Guardar nueva clasificación</button>
-            </div>
-          </details>
         `;
       }
 
@@ -2132,8 +1915,7 @@
               <strong style="margin-left:6px;">${esc(r.titulo || r.tipo_dano)}</strong>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center;">
-              <span class="badge prio-${esc(prioActual.toLowerCase())}">${prioActual === "Alto" ? "⚠ Alto" : esc(prioActual)}</span>
-              ${recurrencia >= 2 ? `<span class="recurrence-badge" title="Este salón registra ${recurrencia} reportes históricos">Recurrente (${recurrencia})</span>` : ""}
+              ${recurrencia >= 2 ? `<span class="recurrence-badge" title="Este salón registra ${recurrencia} reportes históricos">⚠ Recurrente (${recurrencia})</span>` : ""}
               ${r.area ? `<span class="area-badge">${esc(r.area)}</span>` : ""}
               <span class="badge st-${esc(r.estado)}">${esc(ESTADOS[r.estado] || r.estado)}</span>
             </div>
@@ -2320,14 +2102,12 @@
       const b = $("filBloque").value;
       const s = $("filSalon").value.trim().toLowerCase();
       const a = $("filArea").value;
-      const p = $("filPrio") ? $("filPrio").value : "";
       const e = $("filEstado") ? $("filEstado").value : "";
       const t = $("filTipo") ? $("filTipo").value : "";
       return estado.reportes.filter(r =>
         (!b || r.bloque === b) &&
         (!s || (r.salon || "").toLowerCase().includes(s) || (r.equipo || "").toLowerCase().includes(s)) &&
         (!a || r.area === a) &&
-        (!p || (r.prioridad || "Medio") === p) &&
         (!e || r.estado === e) &&
         (!t || r.tipo_dano === t)
       );
@@ -2387,7 +2167,7 @@
       if (!lista.length) return alert("No hay reportes para exportar con los filtros actuales.");
 
       const filas = [
-        ["Numero", "Fecha", "Bloque", "Salon", "Equipo", "Tipo_Dano", "Clasificacion", "Area_Asignada", "Estado", "Reportado_Por", "Diagnostico", "Solucion_o_Motivo_Rechazo"]
+        ["Numero", "Fecha", "Bloque", "Salon", "Equipo", "Tipo_Dano", "Area_Asignada", "Estado", "Reportado_Por", "Diagnostico", "Solucion_o_Motivo_Rechazo"]
       ];
       lista.forEach(r => {
         const autor = estado.perfiles.find(p => String(p.id) === String(r.usuario_id));
@@ -2398,7 +2178,6 @@
           r.salon || "",
           r.equipo || "",
           r.tipo_dano || "",
-          r.prioridad || "Medio",
           r.area || "Sin derivar",
           ESTADOS[r.estado] || r.estado,
           autor ? autor.nombre : "Usuario",
