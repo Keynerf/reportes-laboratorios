@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Reportes de Laboratorios - Unipamplona Villa del Rosario</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27><text y=%27.9em%27 font-size=%2790%27>🔧</text></svg>">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -1489,8 +1490,8 @@
       const destinatario = autor && autor.correo ? autor.correo : "";
       const asunto = `[Unipamplona Villa del Rosario] Actualización Reporte ${r.numero || ""} - ${ESTADOS[r.estado] || r.estado}`;
       const cuerpo = construirTextoFormalReporte(r);
-      const mailto = `mailto:${encodeURIComponent(destinatario)}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
-      window.open(mailto, "_blank") || (window.location.href = mailto);
+      const urlGmail = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(destinatario)}&su=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
+      window.open(urlGmail, "_blank", "noopener,noreferrer");
     }
 
     async function copiarResumenReporte(id) {
